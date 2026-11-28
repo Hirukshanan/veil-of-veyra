@@ -9,6 +9,7 @@ const CASTLE := preload("res://assets/ui/store/castle.png")
 const SURFACE := preload("res://assets/ui/store/bronze_surface.png")
 const CARD_GAP := 12
 const ART := {
+	"warden": preload("res://assets/ui/store/crimson_warden.jpg"),
 	"potion": preload("res://assets/ui/store/potion.png"),
 	"blade": preload("res://assets/ui/store/blade.png"),
 	"shield": preload("res://assets/ui/store/shield.png"),
@@ -277,7 +278,7 @@ func _add_card(index: int, item: Dictionary) -> void:
 	cost.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cost.alignment = BoxContainer.ALIGNMENT_CENTER
 	contents.add_child(cost)
-	var icon := _image(cost, CURRENCIES.SHARD)
+	var icon := _image(cost, CURRENCIES.GEM if item.category == 2 else CURRENCIES.SHARD)
 	icon.custom_minimum_size = Vector2(32, 32)
 	var tag := _label(cost, "", 21, GOLD)
 	tag.name = "CardPrice"
@@ -295,7 +296,7 @@ func _refresh() -> void:
 		var card_item: Dictionary = game.STORE_ITEMS[index]
 		card.set_pressed_no_signal(index == selected)
 		var tag := card.find_child("CardPrice", true, false) as Label
-		tag.text = "Owned" if game.store_owns(card_item) else "%d Tide Shards" % card_item.price
+		tag.text = "Owned" if game.store_owns(card_item) else _price_text(card_item)
 		(tag.get_parent().get_child(0) as TextureRect).visible = not game.store_owns(card_item)
 
 	price_icon.visible = selected >= 0
@@ -311,13 +312,18 @@ func _refresh() -> void:
 	var item: Dictionary = game.STORE_ITEMS[selected]
 	var owned: bool = game.store_owns(item)
 	item_name.text = item.name
-	price.text = "Owned" if owned else "%d Tide Shards" % item.price
-	price_icon.texture = CURRENCIES.SHARD
+	price.text = "Owned" if owned else _price_text(item)
+	price_icon.texture = CURRENCIES.GEM if item.category == 2 else CURRENCIES.SHARD
 	price_icon.visible = not owned
-	if item.bit == 0:
+	if item.category == 2:
+		quantity.text = "Apply in Armory · Outfit"
+	elif item.category == 0:
 		quantity.text = "Carried  %d / %d" % [game.potions, game.STORE_POTION_LIMIT]
 	purchase.text = "Owned" if owned else "Buy"
 	purchase.disabled = owned
+
+func _price_text(item: Dictionary) -> String:
+	return "%d %s" % [item.price, "Veil Gems" if item.category == 2 else "Tide Shards"]
 
 func _purchase() -> void:
 	if selected < 0 or Time.get_ticks_msec() < buy_after:

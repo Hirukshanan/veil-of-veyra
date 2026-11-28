@@ -21,6 +21,8 @@ const STORE_ITEMS := [
 		"copy":"Bronze-bound oak with a thorn engraving. Uses your existing guard."},
 	{"name":"Reinforced Ranger Armor", "category":1, "price":20, "bit":CAMPAIGN_STORE.REINFORCED, "art":"armor",
 		"copy":"Fitted plates for Aru’s Ranger Outfit. Shares your armor upgrades."},
+	{"name":"Crimson Warden", "category":2, "price":2, "art":"warden",
+		"copy":"A full crimson outfit bearing the Northern Lantern seal. Appearance only."},
 ]
 
 func _cost(level: int) -> int:
@@ -97,6 +99,8 @@ func _open_store(in_game: bool) -> void:
 	add_child(screen)
 
 func store_owns(item: Dictionary) -> bool:
+	if item.category == 2:
+		return owns_gear("outfit", 1)
 	return item.bit != 0 and (world_data.get(CAMPAIGN_STORE.OWNED_EQUIPMENT, 0) & item.bit) != 0
 
 func buy_store_item(index: int) -> String:
@@ -107,22 +111,33 @@ func buy_store_item(index: int) -> String:
 	var item: Dictionary = STORE_ITEMS[index]
 	if store_owns(item):
 		return "Already owned"
-	var is_potion: bool = item.bit == 0
+	var cosmetic: bool = item.category == 2
+	var is_potion: bool = item.category == 0
 	if is_potion and potions >= STORE_POTION_LIMIT:
 		return "Potion pouch is full"
-	if shards < item.price:
+	if cosmetic and veil_gems < item.price:
+		return "Insufficient Veil Gems"
+	if not cosmetic and shards < item.price:
 		return "Insufficient Tide Shards"
 
 	var previous_world := world_data.duplicate(true)
 	var previous_potions := potions
-	shards -= item.price
+	var previous_shards := shards
+	var previous_gems := veil_gems
+	if cosmetic:
+		veil_gems -= item.price
+	else:
+		shards -= item.price
 	if is_potion:
 		potions += 1
 		world_data.potions = potions
+	elif cosmetic:
+		world_data["crimson_warden_owned"] = true
 	else:
 		world_data[CAMPAIGN_STORE.OWNED_EQUIPMENT] |= item.bit
 	if not _save_progress(started):
-		shards += item.price
+		shards = previous_shards
+		veil_gems = previous_gems
 		potions = previous_potions
 		world_data = previous_world
 		return "Purchase could not be saved"

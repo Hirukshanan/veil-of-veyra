@@ -3,6 +3,8 @@ extends Node
 const ASSET_DIR := "res://assets/characters/aru/equipment/"
 var hero
 var rig: Skeleton3D
+var body: MeshInstance3D
+var ranger_mesh: Mesh
 var sword: Node3D
 var shield: Node3D
 var plates: Array[Node3D] = []
@@ -11,6 +13,8 @@ var guard_pose: ShieldPose
 func bind_hero(actor) -> void:
 	hero = actor
 	rig = hero._visual.hand.get_parent()
+	body = hero._visual._meshes[0]
+	ranger_mesh = body.mesh
 	var blade: Node3D = hero._weapon
 	sword = _asset("ember_sword")
 	blade.get_parent().add_child(sword)
@@ -29,13 +33,20 @@ func bind_hero(actor) -> void:
 	]:
 		plates.append(_attach(pair[0],pair[1],Transform3D.IDENTITY))
 
-func apply(selection: Dictionary) -> void:
+func apply(selection: Dictionary, outfit: int = 0) -> void:
+	var crimson := outfit == 1
+	if crimson and body.mesh == ranger_mesh:
+		body.set_surface_override_material(0, null)
+		body.mesh = load("res://assets/characters/aru/crimson/warden.res")
+	elif not crimson and body.mesh != ranger_mesh:
+		body.mesh = ranger_mesh
+		hero._visual.set_armor_protection_visible(selection.armor >= 0)
 	hero._weapon.visible = selection.blade == 0
 	sword.visible = selection.blade == 1
 	shield.visible = selection.shield == 0
 	guard_pose.active = shield.visible
 	for piece in plates:
-		piece.visible = selection.armor == 1
+		piece.visible = selection.armor == 1 and not crimson
 
 func _attach(asset: String, bone: String, rest: Transform3D) -> Node3D:
 	var mount := BoneAttachment3D.new()

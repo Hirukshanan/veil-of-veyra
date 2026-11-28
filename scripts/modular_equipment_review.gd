@@ -11,14 +11,32 @@ func _apply_loadout() -> void:
 		modular.name = "ModularEquipment"
 		player.add_child(modular)
 		modular.bind_hero(player)
-	modular.apply(gear_selection())
+	modular.apply(gear_selection(), outfit_selection())
 
 func owns_gear(slot: String, option: int) -> bool:
+	if slot == "outfit":
+		return option == 0 or (option == 1 and world_data.get("crimson_warden_owned", false) == true)
 	if option < 0 or (slot != "shield" and option == 0):
 		return true
 	var bit: int = {"blade": CAMPAIGN_STORE.EMBERSTEEL, "shield": CAMPAIGN_STORE.THORNWARD,
 		"armor": CAMPAIGN_STORE.REINFORCED}.get(slot, 0)
 	return (world_data.get(CAMPAIGN_STORE.OWNED_EQUIPMENT, 0) & bit) != 0
+
+func outfit_selection() -> int:
+	return 1 if owns_gear("outfit", 1) and world_data.get("active_outfit", 0) == 1 else 0
+
+func select_outfit(option: int) -> String:
+	if equipment_locked() or not owns_gear("outfit", option):
+		return "Outfit unavailable."
+	if outfit_selection() == option:
+		return "Already applied."
+	var previous := world_data.duplicate(true)
+	world_data["active_outfit"] = option
+	if not _save_progress(started):
+		world_data = previous
+		return "Outfit could not be saved."
+	modular.apply(gear_selection(), option)
+	return "Outfit applied."
 
 func gear_selection() -> Dictionary:
 	var stored: Variant = world_data.get("modular_equipment", {})

@@ -7,7 +7,7 @@ const STAGE := preload("res://scripts/armory_preview_stage.gd")
 const CURRENCIES := preload("res://scripts/currency_display.gd")
 const PLAYER := preload("res://scripts/player.gd")
 const HALL := preload("res://assets/ui/armory/temple.jpg")
-const SLOTS := ["blade", "shield", "armor"]
+const SLOTS := ["blade", "shield", "armor", "outfit"]
 const ITEMS := [
 	[
 		{"name":"Aru's Curved Blade", "art":preload("res://assets/ui/armory/curved_blade.png"), "description":"Aru’s starter blade. Powers sword attacks and Spirit Burst."},
@@ -17,6 +17,10 @@ const ITEMS := [
 	[
 		{"name":"Ranger Outfit", "art":preload("res://assets/ui/armory/ranger_outfit.png"), "description":"Aru’s starter outfit. Armor upgrades increase maximum health."},
 		{"name":"Reinforced Ranger Armor", "art":preload("res://assets/ui/armory/reinforced.png"), "description":"Fitted plates for the Ranger Outfit. Shares your armor upgrades."},
+	],
+	[
+		{"name":"Original Ranger", "art":preload("res://assets/ui/armory/ranger_outfit.png"), "description":"Aru’s original ranger clothing."},
+		{"name":"Crimson Warden", "art":STORE.ART.warden, "description":"Crimson hood, split coat and the Northern Lantern seal."},
 	],
 ]
 
@@ -162,7 +166,7 @@ func _build_items(parent: HBoxContainer) -> void:
 	categories.add_theme_constant_override("separation", 8)
 	column.add_child(categories)
 	for index in SLOTS.size():
-		var button := _button(categories, ["Weapons", "Shields", "Body Armor"][index], _choose.bind(index))
+		var button := _button(categories, ["Weapons", "Shields", "Body Armor", "Outfit"][index], _choose.bind(index))
 		button.toggle_mode = true
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tabs.append(button)
@@ -254,7 +258,7 @@ func _layout_armory() -> void:
 
 func _choose(index: int) -> void:
 	section = index
-	option = maxi(0, game.gear_selection()[SLOTS[section]])
+	option = game.outfit_selection() if SLOTS[section] == "outfit" else maxi(0, game.gear_selection()[SLOTS[section]])
 	inspecting = false
 	status.text = ""
 	for node in cards.get_children():
@@ -309,6 +313,7 @@ func _inspect(index: int) -> void:
 func _refresh() -> void:
 	var slot: String = SLOTS[section]
 	var equipped: Dictionary = game.gear_selection()
+	equipped["outfit"] = game.outfit_selection()
 	var owned: bool = game.owns_gear(slot, option)
 	var active: bool = equipped[slot] == option
 	var previewing := inspecting and not active
@@ -317,11 +322,11 @@ func _refresh() -> void:
 		display[slot] = option
 	preview.set_equipment_visuals(display.blade >= 0, display.armor >= 0)
 	# Appearance preview is separate from live equipment and is never a save write.
-	modular_preview.apply(display)
+	modular_preview.apply(display, display.outfit)
 	balance.update_balances(game.shards, game.veil_gems)
 	for i in tabs.size():
 		tabs[i].set_pressed_no_signal(i == section)
-	var has_level := slot != "shield"
+	var has_level := slot in ["blade", "armor"]
 	var level: int = game.gear_level(slot) if has_level else 0
 	for i in choices.size():
 		choices[i].set_pressed_no_signal(i == option)
@@ -335,7 +340,9 @@ func _refresh() -> void:
 	detail.text = entry.description + ("  ·  Preview only" if previewing else "")
 	detail_art.texture = entry.art
 	equip_button.text = "Unequip" if active else "Equip"
-	equip_button.disabled = not owned or game.equipment_locked()
+	if slot == "outfit":
+		equip_button.text = "Applied" if active else "Apply outfit"
+	equip_button.disabled = not owned or game.equipment_locked() or (slot == "outfit" and active)
 	levels.text = "Current · Level %d / %d" % [level, game.LEVEL_CAP] if has_level else "Current"
 	levels.add_theme_color_override("font_color", STORE.GOLD)
 	var attack: int = game.player.attack_damage
@@ -355,6 +362,9 @@ func _refresh() -> void:
 			next_stats.text += "
 Bonus applies when equipped."
 		cost_text.text = "Required  ·  %d Tide Shards" % game._cost(level)
+	elif slot == "outfit":
+		next_level.text = "Appearance"
+		next_stats.text = "Uses equipped gear stats."
 	else:
 		next_level.text = "Maximum level" if has_level else "Shield"
 		next_stats.text = "Upgrade complete" if has_level else "Uses existing guard stats.
@@ -373,6 +383,12 @@ func _stat_lines(attack: int, health: int, attack_improved := false, health_impr
 func _change(upgrade: bool) -> void:
 	var slot: String = SLOTS[section]
 	if not game.owns_gear(slot, option) or game.equipment_locked():
+		return
+	if slot == "outfit":
+		if not upgrade:
+			status.text = game.select_outfit(option)
+			inspecting = false
+			_refresh()
 		return
 	if upgrade:
 		var level: int = game.gear_level(slot)

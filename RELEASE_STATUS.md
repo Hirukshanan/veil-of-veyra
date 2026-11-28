@@ -8,9 +8,10 @@
 - The approved title menu, Store, Armory and About screen use the Veil of Veyra branding. The Store uses Tide Shards for consumables and standard equipment, while the Armory manages owned gear and upgrades.
 - Tide Shards, Veil Gems, quest flags, equipment ownership and upgrades persist via the campaign save. See [Validation](VALIDATION.md) for checks and the limits of desktop verification.
 
+- Crimson Warden is a full-body appearance sold for two Veil Gems and selectable in the Armory Outfit tab.
+
 ## Remaining work
 
-- Crimson equipment appearances and Veil Gem cosmetic purchases are pending.
 - Physical Android acceptance still needs touch, save, audio, cinematic, FPS, memory and sustained thermal checks across devices.
 - The Android Debug preset is intended for local builds. Release signing and distribution belong to a later release pass.
 

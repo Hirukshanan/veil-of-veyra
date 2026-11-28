@@ -73,7 +73,7 @@ Both stills were captured in the playable Chapter I island with a close review c
 </tr>
 </table>
 
-**Veil Gems** are first-clear rewards. Each fragment guardian grants one, the Cursed Bear grants two, and finishing Chapter I grants one more. The chapter total is six. Crimson equipment appearances and cosmetic spending are planned.
+**Veil Gems** are first-clear rewards. Each fragment guardian grants one, the Cursed Bear grants two, and finishing Chapter I grants one more. The chapter total is six. Crimson Warden costs two Veil Gems in the Store. Apply the full outfit in the Armory while keeping your equipped weapons and armor stats.
 
 ## Run the project
 
