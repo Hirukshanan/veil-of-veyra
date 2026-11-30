@@ -118,12 +118,18 @@ func select_tab(caption:String):
 			_text(sprint,"Normal stick movement stays inside the ring. Drag beyond the upper rim and hold briefly to sprint. Gold ring and SPRINT confirm activation.")
 			var auto:=_card("Deliberate auto-sprint")
 			_text(auto,"Drag farther up and hold until AUTO appears, then release to continue. Touch the stick again to stop; moving it normally cancels sprint. Menus, focus loss, combat interruption or empty stamina cancel auto-sprint.")
+			if scene.has_method("tutorial_state"):
+				_tutorial_options()
 		"Camera":
 			_slider("Camera sensitivity","camera_sensitivity",.25,2,.05)
 			_slider("Camera distance","camera_distance",4,9,.1)
 			_toggle("Invert vertical look","invert_y","Affects normal touch and mouse camera look.")
 			var pinch:=_card("Pinch zoom")
 			_text(pinch,"Use two fingers on empty gameplay space. Spread them to move closer; pinch together to move farther. Joystick and combat touches remain separate. Camera collision stays enabled.")
+		"Field Guide":
+			var guide := _card("Field Guide")
+			_text(guide, preload("res://scripts/chapter_tutorial.gd").FIELD_GUIDE)
+			guide.add_child(_button("Back to controls", func(): select_tab("Controls")))
 		"Graphics & Sound":
 			_slider("Sound volume","sound_volume",0,1,.05)
 			var graphics := _card("Performance Mode")
@@ -140,6 +146,17 @@ func select_tab(caption:String):
 			_text(graphics, "Moderate balances smoothness and battery life. High prioritizes smoother motion.")
 			_toggle("Nearby shadows","shadows_enabled","Optional quality setting. Leave off for the existing mobile baseline.")
 			var sound:=_card("Sound preview");sound.add_child(_button("Preview sound",func():scene.player.play_sound("sword")))
+
+func _tutorial_options() -> void:
+	var guide := _card("Field Guide")
+	var overview := _button("Review gameplay instructions", func(): select_tab("Field Guide"))
+	guide.add_child(overview)
+	var tutorial: Control = scene.tutorial_state()
+	if is_instance_valid(tutorial) and tutorial.enabled():
+		var skip_button := _button("Skip tutorial guidance", func():
+			status.text = "Tutorial guidance skipped." if tutorial.skip() else "Could not save. Your previous tutorial progress is safe."
+			select_tab("Controls"))
+		guide.add_child(skip_button)
 
 func _customize():
 	var owner_scene=scene;var destination:Callable=back

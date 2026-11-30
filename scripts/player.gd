@@ -2,6 +2,10 @@ extends CharacterBody3D
 
 signal health_changed(value: int, maximum: int)
 signal defeated
+signal tutorial_action(action: String)
+signal tutorial_camera_drag(amount: float)
+var _tutorial_walked := false
+var _tutorial_sprinted := false
 signal camera_zoom_finished(distance:float)
 
 const MOVE_SPEED := 5.2
@@ -155,6 +159,9 @@ func _physics_process(delta: float) -> void:
 	elif not _jumping:
 		velocity.y = 0.0
 	move_and_slide()
+	if is_on_floor() and direction.length_squared() > .04 and _dodge_time <= 0 and not _tutorial_walked and get_real_velocity().length_squared() > .4:
+		_tutorial_walked = true
+		tutorial_action.emit("move")
 	if is_on_floor():
 		_jumping = false
 	_visual.update_motion(delta, Vector2(velocity.x, velocity.z).length(), _hit_time > 0, is_on_floor())
@@ -233,6 +240,7 @@ func _process(delta:float)->void:
 
 func _rotate_camera(relative: Vector2) -> void:
 	_camera_pivot.rotation.y -= relative.x * 0.005 * camera_sensitivity
+	tutorial_camera_drag.emit(relative.length())
 	_camera_pivot.rotation.x = clampf(_camera_pivot.rotation.x - relative.y * 0.003 * camera_sensitivity * (-1.0 if invert_y else 1.0), -0.32, 0.5)
 
 
@@ -256,6 +264,9 @@ func attack() -> void:
 	_combo_window = 0.95
 	_attack_cooldown = 0.55 if combo_step == 3 else 0.32
 	_attack_time = ATTACK_DURATION
+	tutorial_action.emit("attack")
+	if combo_step == 3:
+		tutorial_action.emit("combo")
 	_visual.action("Sword_Attack", _attack_cooldown)
 	play_sound("sword")
 	var damage := attack_damage * (2 if combo_step == 3 else 1)
@@ -293,6 +304,7 @@ func spirit_burst() -> void:
 func _perform_spirit_burst() -> void:
 	sprint_enabled = false
 	spirit = 0
+	tutorial_action.emit("burst")
 	_visual.action("Spell_Simple_Shoot", 0.65)
 	_attack_cooldown = 0.65
 	combo_step = 0
@@ -349,6 +361,7 @@ func dodge() -> void:
 	play_sound("dodge")
 	_dodge_cooldown = 0.65
 	_invulnerability_time = 0.35
+	tutorial_action.emit("dodge")
 
 
 func start_guard() -> void:
@@ -356,6 +369,7 @@ func start_guard() -> void:
 	if not guarding:
 		guarding=true
 		_parry_window=0.18
+		tutorial_action.emit("guard")
 		sprint_enabled=false
 
 func end_guard() -> void:
@@ -630,6 +644,9 @@ func _sprint_speed(delta: float, input_strength: float) -> float:
 	if sprint_enabled and input_strength > 0.1 and _attack_cooldown <= 0.0 and _dodge_time <= 0.0 and _hit_time <= 0.0:
 		stamina = maxf(0.0, stamina - 25.0 * delta)
 		if stamina > 0.0:
+			if not _tutorial_sprinted:
+				_tutorial_sprinted = true
+				tutorial_action.emit("sprint")
 			return SPRINT_SPEED
 		sprint_enabled = false
 	else:
@@ -642,6 +659,7 @@ func heavy_attack() -> void:
 	if get_tree().paused or health <= 0 or stamina < HEAVY_COST or _attack_cooldown > 0.0 or _dodge_time > 0.0 or _hit_time > 0.0:
 		return
 	stamina -= HEAVY_COST
+	tutorial_action.emit("heavy")
 	sprint_enabled = false
 	_attack_buffer = 0.0
 	_burst_requested = false

@@ -178,6 +178,15 @@ func _quest_paragraph(value: String, font: Font, pixels: int, width: float) -> T
 	paragraph.add_string(value, font, pixels)
 	return paragraph
 
+func quest_panel_rect() -> Rect2:
+	var f: float = controller.ui_factor(size)
+	var height := 94.0 * f
+	if _quest_fields.size() == 3:
+		var objective_y := maxf(34.0*f, 11.0*f + _quest_fields[0].get_size().y)
+		var progress_y := maxf(60.0*f, objective_y + _quest_fields[1].get_size().y + 5.0*f)
+		height = maxf(height, progress_y + _quest_fields[2].get_size().y + 10.0*f)
+	return Rect2(get_global_rect().position + Vector2(20,118*f + 18), Vector2(286*f,height)).grow(8)
+
 func _draw_quest(f: float) -> void:
 	var content := quest_content()
 	var strings := PackedStringArray([content.title, content.message, content.progress])

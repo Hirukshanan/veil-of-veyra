@@ -2,6 +2,75 @@ extends "res://scripts/previews/chapter_one_tidewarden_visual_review.gd"
 
 const SPOOR := preload("res://scripts/previews/spoor_shrine.gd")
 const BANK := preload("res://scripts/previews/spoor_grove.gd")
+const GUIDE := preload("res://scripts/chapter_tutorial.gd")
+var _tutorial: Control
+
+func _ready() -> void:
+	await super._ready()
+	if not world_data.has(GUIDE.SAVE_KEY):
+		return
+	_tutorial = GUIDE.new()
+	_tutorial.name = "ChapterTutorial"
+	_tutorial.game = self
+	mobile_hud.chrome.add_child(_tutorial)
+	player.tutorial_action.connect(_tutorial.note)
+	player.tutorial_camera_drag.connect(_tutorial.camera_turned)
+	player.camera_zoom_finished.connect(func(_distance: float): _tutorial.note("zoom"))
+	var joystick: Control = mobile_hud.control("MovementJoystick")
+	joystick.auto_sprint_activated.connect(_tutorial.note.bind("auto"))
+	if started:
+		_tutorial.resume()
+
+func _new_world() -> Dictionary:
+	var world := super._new_world()
+	world[GUIDE.SAVE_KEY] = {}
+	return world
+
+func tutorial_state() -> Control:
+	return _tutorial
+
+func _resume() -> void:
+	super._resume()
+	if is_instance_valid(_tutorial):
+		_tutorial.resume()
+
+func _clear_menu(title: String, message: String, save_world := true) -> void:
+	if is_instance_valid(_tutorial):
+		_tutorial.suspend()
+	super._clear_menu(title, message, save_world)
+
+func _show_title() -> void:
+	if is_instance_valid(_tutorial):
+		_tutorial.suspend()
+	super._show_title()
+
+func _show_journal() -> void:
+	super._show_journal()
+	if is_instance_valid(_tutorial) and journal_open:
+		_tutorial.note("journal")
+
+func set_tracked_quest(id: String):
+	var previous := tracked_quest
+	super.set_tracked_quest(id)
+	if is_instance_valid(_tutorial) and journal_open and tracked_quest != previous:
+		_tutorial.note("track")
+
+func _heal() -> void:
+	var previous := potions
+	super._heal()
+	if is_instance_valid(_tutorial) and potions < previous:
+		_tutorial.note("heal")
+
+func buy_store_item(index: int) -> String:
+	var result := super.buy_store_item(index)
+	if is_instance_valid(_tutorial) and result == "Purchase Successful":
+		_tutorial.note("gems" if STORE_ITEMS[index].category == 2 else "shards")
+	return result
+
+func _open_armory() -> void:
+	super._open_armory()
+	if is_instance_valid(_tutorial) and has_node("Armory"):
+		_tutorial.note("armory")
 
 func _create_tidewarden() -> Tidewarden:
 	return SPOOR.new()
@@ -30,11 +99,26 @@ func _update_objective() -> void:
 		interact_button.accessibility_name = SPOOR.PROMPT
 
 func _interact_world() -> void:
+	var can_teach: bool = is_instance_valid(_tutorial) and _tutorial.enabled() and started and not get_tree().paused
+	var previous := _interaction_state() if can_teach else []
 	if is_instance_valid(tidewarden) and tidewarden.tree_in_reach():
 		tidewarden.inspect_tree()
 		_update_objective()
-		return
-	super._interact_world()
+	else:
+		super._interact_world()
+	if can_teach:
+		var updated := _interaction_state()
+		if previous != updated:
+			_tutorial.note("interact")
+		if updated[1] > previous[1] or updated[2] > previous[2]:
+			_tutorial.note("collect")
+		if updated[3] > previous[3]:
+			_tutorial.note("shrine")
+
+func _interaction_state() -> Array:
+	return [guardians.revealed(), herbs.collected_ids.size(), seal_fragments.collected_ids.size(),
+		tidewarden.count(), opening.has_beat(opening.CAMP), tidewarden.read_claws(), grove.stage(),
+		lantern_lit, awakening.active]
 
 func _follow_tracks() -> bool:
 	return is_instance_valid(tidewarden) and tidewarden.complete() and not tidewarden.read_claws() and grove and grove.stage()==0 and not completed and lantern_lit

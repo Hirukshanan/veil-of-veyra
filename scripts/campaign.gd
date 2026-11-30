@@ -883,10 +883,13 @@ func _confirm_reset() -> void:
 	_menu_button("Keep my journey", _show_camp)
 	_menu_button("Reset progress", _reset_world)
 
+func _new_world() -> Dictionary:
+	return CAMPAIGN_STORE.fresh_world()
+
 func _reset_world() -> void:
 	_finish_autosave(true)
 	var data := CAMPAIGN_STORE.DEFAULTS.duplicate()
-	data.world_data = CAMPAIGN_STORE.fresh_world()
+	data.world_data = _new_world()
 	var error: Error = CAMPAIGN_STORE.save_progress(data)
 	if error == OK:
 		_reload()

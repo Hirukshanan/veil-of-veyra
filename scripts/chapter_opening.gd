@@ -67,7 +67,7 @@ func _physics_process(delta: float) -> void:
 	if has_beat(CAMP) and not has_beat(JUNCTION) and game.guardians.revealed() and position.distance_to(_junction) < 3.15:
 		_cue(JUNCTION_LINE, 5.5)
 		_mark(JUNCTION, true)
-	if not has_beat(JUNCTION) and game.guardians.revealed():
+	if not has_beat(JUNCTION) and game.guardians.revealed() and not game.world_data.has("chapter_one_tutorial"):
 		_watch_wolf(position)
 
 func active() -> bool:

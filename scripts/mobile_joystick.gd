@@ -1,6 +1,7 @@
 extends Control
 
 signal value_changed(value:Vector2)
+signal auto_sprint_activated
 signal sprint_requested(active:bool)
 const SPRINT_HOLD:=.25
 const AUTO_HOLD:=.45
@@ -73,7 +74,9 @@ func _process(delta:float)->void:
 			if not _requested:_needs_neutral=true
 		if _raw.y< -1.95 and _requested:
 			_auto_hold+=delta
-			if _auto_hold>=AUTO_HOLD:auto_sprint=true
+			if _auto_hold >= AUTO_HOLD and not auto_sprint:
+				auto_sprint = true
+				auto_sprint_activated.emit()
 		else:_auto_hold=0
 		queue_redraw()
 	else:
