@@ -125,6 +125,7 @@ func run() -> void:
 	await frames(4)
 	assert(game.title_screen.visible and not game.has_node("StoreScreen"))
 	game.title_screen.find_child("Armory",true,false).pressed.emit()
+	await frames(5)
 	var armory = game.get_node("Armory")
 	armory._inspect(1)
 	assert(not armory.equip_button.disabled)

@@ -1,7 +1,7 @@
 extends Control
 
-const FIELDS:=["camera_sensitivity","hud_scale","invert_y","left_handed","camera_distance","sound_volume","shadows_enabled","frame_limit"]
-const DEFAULTS:={"camera_sensitivity":1.0,"hud_scale":1.0,"invert_y":false,"left_handed":false,"camera_distance":6.3,"sound_volume":.7,"shadows_enabled":false,"frame_limit":30}
+const FIELDS:=["camera_sensitivity","hud_scale","invert_y","left_handed","camera_distance","sound_volume","shadows_enabled","performance_mode"]
+const DEFAULTS:={"camera_sensitivity":1.0,"hud_scale":1.0,"invert_y":false,"left_handed":false,"camera_distance":6.3,"sound_volume":.7,"shadows_enabled":false,"performance_mode":0}
 var scene
 var back:Callable
 var current_tab:="Controls"
@@ -126,10 +126,18 @@ func select_tab(caption:String):
 			_text(pinch,"Use two fingers on empty gameplay space. Spread them to move closer; pinch together to move farther. Joystick and combat touches remain separate. Camera collision stays enabled.")
 		"Graphics & Sound":
 			_slider("Sound volume","sound_volume",0,1,.05)
-			var graphics:=_card("Frame limit")
-			var choice:=OptionButton.new();choice.name="FrameLimitChoice";choice.add_item("30 FPS",30);choice.add_item("60 FPS",60);choice.select(0 if scene.frame_limit==30 else 1);choice.custom_minimum_size.y=48;graphics.add_child(choice)
-			choice.item_selected.connect(func(index:int):scene.frame_limit=choice.get_item_id(index);scene._apply_settings())
-			_text(graphics,"Choose a frame limit that feels smooth on your device.")
+			var graphics := _card("Performance Mode")
+			var choice := OptionButton.new()
+			choice.name = "PerformanceModeChoice"
+			choice.add_item("Moderate")
+			choice.add_item("High")
+			choice.select(scene.performance_mode)
+			choice.custom_minimum_size.y = 48
+			graphics.add_child(choice)
+			choice.item_selected.connect(func(index: int):
+				scene.performance_mode = index
+				scene._apply_frame_cap())
+			_text(graphics, "Moderate balances smoothness and battery life. High prioritizes smoother motion.")
 			_toggle("Nearby shadows","shadows_enabled","Optional quality setting. Leave off for the existing mobile baseline.")
 			var sound:=_card("Sound preview");sound.add_child(_button("Preview sound",func():scene.player.play_sound("sword")))
 

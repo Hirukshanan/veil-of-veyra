@@ -48,7 +48,27 @@ var camera_save_notice:=""
 var settings_screen:Control
 var sound_volume := 0.7
 var shadows_enabled := true
-var frame_limit := 60
+enum PerformanceMode { MODERATE, HIGH }
+
+var performance_mode: int = PerformanceMode.MODERATE:
+	set(value):
+		performance_mode = value
+		var refresh := DisplayServer.screen_get_refresh_rate() if OS.has_feature("android") else 60.0
+		frame_limit = performance_frame_limit(value, refresh)
+var frame_limit := 30
+
+static func performance_frame_limit(mode: int, refresh: float) -> int:
+	if mode == PerformanceMode.HIGH:
+		return 60
+	# Use a divisor of common fixed refresh rates. Unknown rates use the mobile baseline.
+	for pair: Vector2i in [Vector2i(90, 45), Vector2i(120, 40), Vector2i(144, 36)]:
+		if absf(refresh - pair.x) < 1.0:
+			return pair.y
+	return 30
+
+func _apply_frame_cap() -> void:
+	var menu_cap := get_viewport().disable_3d or (OS.has_feature("android") and get_tree().paused)
+	Engine.max_fps = mini(30, frame_limit) if menu_cap and frame_limit > 0 else frame_limit
 var pause_menu_open := false
 var journal_open := false
 var lantern: Node3D
@@ -517,6 +537,7 @@ func _clear_menu(title: String, message: String, save_world := true) -> void:
 	_layout_menu()
 	pause_menu_open = false
 	get_tree().paused = true
+	_apply_frame_cap()
 	player.call("set_move_input", Vector2.ZERO)
 	player.call("cancel_touch_camera")
 	player.call("end_guard")
@@ -628,6 +649,7 @@ func _resume() -> void:
 	started = true
 	overlay.hide()
 	get_tree().paused = false
+	_apply_frame_cap()
 	_update_objective()
 
 func _pause_game() -> void:
@@ -743,7 +765,7 @@ func _show_controls(back:Callable)->void:
 	_show_settings(back,"Controls")
 
 func _apply_settings() -> void:
-	Engine.max_fps = frame_limit
+	_apply_frame_cap()
 	for child in get_children():
 		if child is DirectionalLight3D:
 			child.shadow_enabled = shadows_enabled
@@ -767,7 +789,7 @@ func _save_settings() -> Error:
 	config.set_value("settings", "camera_distance", camera_distance)
 	config.set_value("settings", "sound_volume", sound_volume)
 	config.set_value("settings", "shadows_enabled", shadows_enabled)
-	config.set_value("settings", "frame_limit", frame_limit)
+	config.set_value("settings", "performance_mode", "high" if performance_mode == PerformanceMode.HIGH else "moderate")
 	var error:Error=config.save(SETTINGS_PATH+".tmp")
 	if error!=OK:return error
 	if FileAccess.file_exists(SETTINGS_PATH):
@@ -790,11 +812,14 @@ func _load_settings(is_android: bool = OS.has_feature("android")) -> void:
 	camera_distance = _setting_number(config, "camera_distance", 6.3, 4.0, 9.0)
 	sound_volume = _setting_number(config, "sound_volume", 0.7, 0.0, 1.0)
 	var default_shadows := not is_android
-	var default_limit := 30 if is_android else 60
 	var saved_shadows: Variant = config.get_value("settings", "shadows_enabled", default_shadows)
 	shadows_enabled = saved_shadows if saved_shadows is bool else default_shadows
-	var saved_limit: Variant = config.get_value("settings", "frame_limit", default_limit)
-	frame_limit = saved_limit if saved_limit is int and saved_limit in [30, 60] else default_limit
+	var saved_mode: Variant = config.get_value("settings", "performance_mode", "")
+	var legacy_limit: Variant = config.get_value("settings", "frame_limit", 30)
+	if saved_mode == "high" or (saved_mode == "" and legacy_limit is int and legacy_limit == 60):
+		performance_mode = PerformanceMode.HIGH
+	else:
+		performance_mode = PerformanceMode.MODERATE
 	_apply_settings()
 
 func _setting_number(config: ConfigFile, key: String, fallback: float, minimum: float, maximum: float) -> float:

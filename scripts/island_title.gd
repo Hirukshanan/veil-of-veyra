@@ -159,12 +159,24 @@ func _title_button(art: TextureRect, caption: String, bounds: Rect2, action := C
 	return button
 
 func _show_title() -> void:
+	get_viewport().disable_3d = true
+	_apply_frame_cap()
 	_close_settings()
 	overlay.hide()
 	title_screen.show()
 	continue_button.disabled = not _has_valid_journey()
 	var focus := new_game_button if continue_button.disabled else continue_button
 	focus.grab_focus()
+
+func _resume() -> void:
+	get_viewport().disable_3d = false
+	super._resume()
+
+func _exit_tree() -> void:
+	var viewport := get_viewport()
+	if is_instance_valid(viewport) and _uses_title_screen():
+		viewport.disable_3d = false
+	super._exit_tree()
 
 func _has_valid_journey() -> bool:
 	return CAMPAIGN_STORE.read_file(CAMPAIGN_STORE.PATH).error == OK or CAMPAIGN_STORE.read_file(CAMPAIGN_STORE.BACKUP).error == OK

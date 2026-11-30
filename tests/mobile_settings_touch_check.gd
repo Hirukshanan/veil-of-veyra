@@ -51,7 +51,7 @@ func run():
 	# Keep the original values/format and verify the actual fixed footer save path.
 	settings.select_tab("Camera");settings.sliders.camera_sensitivity.value=1.45;settings.sliders.camera_distance.value=8.2
 	settings.select_tab("Graphics & Sound");settings.sliders.sound_volume.value=.35
-	var choice:OptionButton=settings.find_child("FrameLimitChoice",true,false);choice.select(0);choice.item_selected.emit(0)
+	var choice:OptionButton=settings.find_child("PerformanceModeChoice",true,false);choice.select(0);choice.item_selected.emit(0)
 	var expected:Dictionary=fields();settings.save_button.pressed.emit();await settle()
 	assert(not is_instance_valid(scene.settings_screen))
 	var config:=ConfigFile.new();assert(config.load(scene.SETTINGS_PATH)==OK)
