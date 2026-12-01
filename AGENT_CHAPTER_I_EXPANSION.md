@@ -118,13 +118,44 @@ The offline game is the product; use the optional **Warden Archives** as a narra
 - Before implementing network permission or SDKs, research current official Google Play, privacy/Data Safety, AdMob, consent, target SDK and Android/Godot integration requirements, including actual supported versions and commercial eligibility. Document choices and obtain approval. No production ad IDs, API keys, signing passwords, accounts, telemetry or network traffic in the offline expansion phase.
 - Revenue is not guaranteed. Estimate costs and revenue only from explicit assumptions and real retention, active player and conversion data when available. Optimize player experience and retention rather than ad pressure.
 
+## 6A. CI/CD pipeline foundation — Phase 7.2.4-P0
+
+Set up the quality gate before expanding the story or introducing XP, quests, loot or save migrations. The repository is an Android-only Godot project. Use GitHub Actions as the initial automation platform; Jenkins, Docker and Terraform are not prerequisites. Terraform may be evaluated when the optional online backend needs infrastructure. Do not add a paid cloud service or change runner billing without owner approval.
+
+### Baseline to inspect
+
+- Current repository configuration at roadmap update: project v0.13.4, Android build 41, Godot 4.7.2 standard edition, GL Compatibility, ARM64 debug preset, Git LFS. Verify actual local values and available trusted toolchain distributions before pinning versions. No existing GitHub Actions workflows, Jenkinsfile or Terraform configuration were found on main.
+- Normal entry point: scenes/chapter_one.tscn. Read VALIDATION.md, ANDROID_SETUP.md, export_presets.cfg, .gitattributes, .gitignore, the current test scripts and existing build helpers. Audit current test prerequisites, expected PASS markers, timing/fixed-FPS requirements and known fixture warnings.
+- Dire Wolf Lite standalone GLB is intentionally excluded from Git for licensing reasons. Never commit, mirror publicly, or include this standalone asset in CI logs/caches/artifacts. Establish a license-compliant provisioning method (e.g. authorized private runner/local installation); obtain approval if external storage or credentials are needed. If CI cannot provision it, explicitly label a fallback-only smoke test and block full intended-art acceptance/export rather than claiming full coverage. Check LFS objects, not merely pointer files.
+
+### Required implementation
+
+1. Create a GitHub Actions CI workflow (e.g. .github/workflows/ci.yml) on relevant pushes and pull requests, plus manual dispatch. Keep docs-only changes lightweight; ensure relevant changes to assets, configuration, tests, tools, LFS metadata and workflow files trigger checks. Avoid a permanently pending required check caused by path filtering if branch protection is enabled later.
+2. Pin a verified Godot standard version matching the project; pin compatible dependencies and third-party actions to trusted immutable revisions where practicable. Use the least-privilege workflow token (read-only contents by default), job timeouts and concurrency cancellation for superseded CI runs. Do not use privileged pull_request_target execution or expose secrets to untrusted PR code.
+3. Checkout Git LFS assets correctly; verify dependencies and LFS integrity. Cache only safe, reproducible inputs if justified; no signing material, private assets without authorization, personal saves or stale import data. Document runner platform choice and any legitimate limitations.
+4. Run headless import, normal Chapter I startup smoke test and a curated regression suite. Include current settings/performance-mode migration, tutorial, combat fairness, guardian/Bear/bridge/finale progression, Store/Armory/economy and save/autosave checks. Extend coverage as XP, investigation, chests and puzzles are implemented. Use separate temporary Godot user-data directories for each test and the appropriate VEYRA_TEST flag. Confirm actual platform-specific save path isolation.
+5. Reuse a documented local validation command/script (e.g. tools/run_ci_checks.ps1 or a portable equivalent) where practical. Set appropriate per-test frame rate, timeout and prerequisites. Require successful exit and the expected final PASS marker; fail on script/shader errors or unexpected fatal diagnostics. Do not blindly run historical fixtures or silently suppress known warnings. Report the known Boar charge-only mismatch and accelerated Bear/settings teardown warnings separately, with baseline evidence and an explicit rationale for any non-blocking treatment.
+6. Add a separate manually triggered Android debug build workflow (e.g. .github/workflows/android-build.yml). Require a successful equivalent validation gate for the exact source revision being built; do not rely on a previous unrelated green run. Install matching export templates, Java and Android SDK/build tools; verify prerequisites, export the real Android ARM64 debug preset, check APK integrity, signature, package ID, version name and build code, then publish a short-retention downloadable artifact and concise test summary.
+7. Keep debug signing safe. A fresh ephemeral CI debug keystore may produce an installable APK that cannot update the owner's existing app. Clearly distinguish it from an owner-compatible APK. Do not request or print passwords, commit key files, upload keystores, overwrite personal saves, or advise uninstalling the existing app. Owner-compatible signing requires separately approved secret handling or an authorized local/self-hosted runner. If compatible signing cannot be configured safely, document the limitation and retain the owner's existing local signing workflow.
+8. No automatic production release, public APK publication, AAB upload, Play Console deployment, online backend, ads, billing or internet permission changes in this phase. Future release workflow is gated by owner approval, production signing, current Play requirements and physical-device acceptance. Do not change gameplay or bump game version for CI-only changes.
+9. Report CI runtime, artifact size/retention, likely LFS and runner usage, and any quota/cost constraints. Prefer manual APK builds instead of rebuilding a large APK on every push. Provide README or dedicated CI documentation for local runs, triggering builds, reading failures and downloading artifacts. Do not alter branch protection or repository permissions without explicit approval.
+
+### Acceptance gate
+
+- Local validation script runs successfully against the actual playable Chapter I or reports exact environment blockers.
+- Workflow syntax and commands are checked; provide positive and negative test evidence (a deliberately failing temporary test must cause a failure, without leaving it committed).
+- Demonstrate an actual GitHub Actions run and APK artifact when owner-authorized commits/pushes and required dependencies are available. If not, mark hosted CI/build verification pending rather than claiming it passed. Do not push code without owner authorization.
+- Verify no game code, personal saves, runtime configuration, approved assets or economy changed except narrowly necessary test-infrastructure corrections documented for review.
+- Deliver changed files, workflow instructions, actual test results, unresolved licensing/signing/runner limitations, rollback plan and suggested commit message. Stop for owner approval before Phase 7.2.4-A.
+
 ## 7. Ordered phase gates
 
 Run exactly one authorized phase at a time; stop at its review gate. Do not automatically begin the next phase.
 
 | Phase | Deliverable and acceptance gate | State |
 | --- | --- | --- |
-| 7.2.4-A | Narrative and investigation design bible: inspect actual route, write all quest/case sheets, evidence matrix, dependency graph, map placement, chronological truth, ending, XP/economy proposal, legacy migration and mobile content budget. Documentation only; owner reviews story and scope. | NEXT |
+| 7.2.4-P0 | CI/CD foundation: GitHub Actions validation on relevant changes, isolated regression checks, manual Android APK build and artifact verification; owner review before story expansion. | NEXT |
+| 7.2.4-A | Narrative and investigation design bible: inspect actual route, write all quest/case sheets, evidence matrix, dependency graph, map placement, chronological truth, ending, XP/economy proposal, legacy migration and mobile content budget. Documentation only; owner reviews story and scope. | Planned |
 | 7.2.4-B | XP/level foundation: implement approved curve and source ledger, save migration, mobile HUD feedback; no unapproved stat or economy changes. Tests and APK review. | Planned |
 | 7.2.4-C | Persistent quest/evidence/deduction foundation with one integrated vertical slice (Silent Bell); validate mobile UI, retry, early actions and save compatibility. | Planned |
 | 7.2.4-D | Treasure chest system with one approved chest asset and one integrated cache; safe rewards, visual approval, save/reload, mobile profiling; expand variants only after review. | Planned |
@@ -156,6 +187,8 @@ Do not conflate design approval, implementation, automated tests, physical accep
 
 ## 9. Immediate handoff
 
-Start **Phase 7.2.4-A only** when the owner authorizes it. Produce the complete expanded narrative/design specification using the actual island and quest dependencies, including an XP and loot budget proposal. Reconcile the new mystery with the existing opening, guardian fragments, shrine, Grove, Bear and cinematic. Do not modify runtime scripts, generate new character assets, enable internet, add monetization, rebalance existing combat, or begin Phase B before the owner reviews the design.
+Start **Phase 7.2.4-P0 only** when the owner authorizes it. Implement the CI/CD foundation in Section 6A, validate locally, document any hosted-run or signing blockers, and stop for review. Do not begin narrative design, XP or gameplay changes during this infrastructure phase.
 
-Suggested agent instruction: "Read AGENTS.md and AGENT_CHAPTER_I_EXPANSION.md. Inspect the current project and execute only Phase 7.2.4-A. Stop for owner review."
+After the owner approves P0, Phase 7.2.4-A will produce the complete expanded narrative/design specification using the actual island and quest dependencies, including an XP and loot budget proposal. Reconcile the new mystery with the existing opening, guardian fragments, shrine, Grove, Bear and cinematic. Do not modify runtime scripts, generate new character assets, enable internet, add monetization, rebalance existing combat, or begin Phase B before the owner reviews the design.
+
+Suggested agent instruction: "Read AGENTS.md and AGENT_CHAPTER_I_EXPANSION.md. Inspect the current project and execute only Phase 7.2.4-P0. Stop for owner review."
