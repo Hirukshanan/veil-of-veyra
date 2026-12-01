@@ -19,7 +19,6 @@ func open_world():
 	await process_frame
 	scene._resume()
 	for enemy in get_nodes_in_group("combat_enemies"): enemy.set_physics_process(false)
-	scene.get_node("IslandExploration").bind_waystone(0)
 	scene.set_process(false)
 func run():
 	assert(OS.get_environment("VEYRA_TEST") == "1")

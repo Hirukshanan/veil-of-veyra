@@ -318,7 +318,7 @@ func _refresh() -> void:
 	if item.category == 2:
 		quantity.text = "Apply in Armory · Outfit"
 	elif item.category == 0:
-		quantity.text = "Carried  %d / %d" % [game.potions, game.STORE_POTION_LIMIT]
+		quantity.text = "Carried %d · Store cap %d" % [game.potions, game.STORE_POTION_LIMIT]
 	purchase.text = "Owned" if owned else "Buy"
 	purchase.disabled = owned
 

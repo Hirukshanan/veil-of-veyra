@@ -138,6 +138,26 @@ func run() -> void:
 	armory._close()
 	assert(game.title_screen.visible)
 	game.continue_button.pressed.emit()
+	# Claim all remaining optional income through the active Chapter I scene.
+	game.keeper.accept()
+	for index in [1, 3, 4]:
+		game.get_node("CampDemon%d" % index).take_damage(10000)
+		game._defeat_world_enemy(index)
+	assert(game.shards == 32 and game.veil_gems == 3)
+	assert(game.keeper.report())
+	game._claim_optional_rewards()
+	assert(game.shards == 32 and not game.world_data.bounty_reward)
+	for herb in game.herbs.plants.duplicate():
+		if int(herb.get_meta("pickup_id")) < game.herbs.GROVE_START:
+			continue
+		var approach: Vector3 = herb.global_position + Vector3(0, 0, .7)
+		hero.global_position = game.landscape.ground_point(approach) + Vector3.UP * .14
+		hero.velocity = Vector3.ZERO
+		await ticks(8)
+		assert(game.herbs.nearest(hero.global_position) == herb)
+		game._interact_world()
+	game._claim_optional_rewards()
+	assert(game.world_data.grove_reward and game.shards == 57 and game.potions == 7)
 	hero.position = Vector3(76,1.65,-17)
 	for point in ROUTE:
 		await walk(point)
@@ -159,16 +179,16 @@ func run() -> void:
 	game._toggle_pause()
 	assert(game.world_data.bear_awakening_seen and bear.target == hero and not game.bear_intro.active)
 	bear.take_damage(10000)
-	assert(game.shards == 58 and game.veil_gems == 5 and game.world_data[QUEST.BEAR_FLAG] and not game.completed)
+	assert(game.shards == 95 and game.veil_gems == 5 and game.world_data[QUEST.BEAR_FLAG] and not game.completed)
 	game._bear_victory()
-	assert(game.shards == 58 and game.veil_gems == 5)
+	assert(game.shards == 95 and game.veil_gems == 5)
 	# Pass around the fallen Bear before entering the sanctum.
 	await walk(Vector2(2.7, hero.position.z))
 	await walk(Vector2(2.7,17))
 	await walk(Vector2(0,19))
 	assert(game._save_progress())
 	await open_world()
-	assert(game.shards == 58 and game.veil_gems == 5 and game.world_data.bear_shards_paid and not game.completed)
+	assert(game.shards == 95 and game.veil_gems == 5 and game.world_data.bear_shards_paid and not game.completed)
 	game.continue_button.pressed.emit()
 	assert(game.shrine.in_cell and game.awakening.passage != null)
 	await walk(Vector2(0,26))
@@ -179,18 +199,20 @@ func run() -> void:
 		if not game.awakening.active:
 			break
 		await physics_frame
-	assert(game.shards == 100 and game.veil_gems == 6 and game.completed and game.awakening.finished() and not game.boss_spawned)
+	assert(game.shards == 152 and game.veil_gems == 6 and game.completed and game.awakening.finished() and not game.boss_spawned)
 	game._finish_bear_chapter()
-	assert(game.shards == 100 and game.veil_gems == 6)
+	assert(game.shards == 152 and game.veil_gems == 6)
 	await open_world()
-	assert(game.completed and game.shards == 100 and game.veil_gems == 6 and game.awakening.finished() and game.potions == 4)
+	assert(game.completed and game.shards == 152 and game.veil_gems == 6 and game.awakening.finished() and game.potions == 7)
 	assert(game.shrine.in_cell and game.awakening.gate.get_child(0).disabled)
 	game.title_screen.find_child("Store",true,false).pressed.emit()
 	storefront = game.get_node("StoreScreen")
+	assert(game.world_data.bounty_reward)
+	assert(game.shards + 8 + 16 + 16 + 36 == 228)
+	print("PASS fresh Chapter I total: 228 Tide Shards and 6 Veil Gems, including all optional rewards")
 	storefront.purchase.pressed.emit()
-	assert(game.shards == 92 and game.veil_gems == 6 and game.potions == 5 and not storefront.purchase.disabled)
-	assert(game.buy_store_item(0) == "Potion pouch is full")
-	assert(game.shards == 92 and game.veil_gems == 6 and game.potions == 5)
+	assert(storefront.feedback.text == "Potion pouch is full")
+	assert(game.shards == 152 and game.veil_gems == 6 and game.potions == 7)
 	var old_file := ConfigFile.new()
 	assert(old_file.load(STORE.PATH) == OK)
 	old_file.set_value("campaign", "version", 4)
@@ -201,7 +223,7 @@ func run() -> void:
 	old_file.set_value("campaign", "world", old_world)
 	assert(old_file.save(STORE.PATH) == OK)
 	await open_world()
-	assert(game.veil_gems == 6 and game.shards == 92 and game.awakening.finished())
+	assert(game.veil_gems == 6 and game.shards == 152 and game.awakening.finished())
 	assert(not game.world_data.has("relics") and not game.world_data.has("relic_reward"))
 	var altar_position: Vector3 = hero.global_position
 	game.continue_button.pressed.emit()
@@ -209,12 +231,14 @@ func run() -> void:
 	game._on_player_defeated()
 	assert(game._save_progress())
 	await open_world()
-	assert(game.veil_gems == 6 and game.shards == 92 and game.awakening.finished())
+	assert(game.veil_gems == 6 and game.shards == 152 and game.awakening.finished())
 	assert(not STORE.load_progress().migrated)
 	assert(game.owns_gear("blade", 1) and game.owns_gear("shield", 0) and game.owns_gear("armor", 1))
 	var legacy: Dictionary = STORE.load_progress().data
 	legacy.shards = 11
 	legacy.completed = false
+	legacy.world_data.bounty_reward = false
+	legacy.world_data.reported = false
 	legacy.veil_gems = 5
 	legacy.world_data.position = altar_position
 	legacy.world_data.health = 125

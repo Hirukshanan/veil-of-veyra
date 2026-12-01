@@ -57,6 +57,15 @@ func run() -> void:
 	await frames(6)
 	var store = game.get_node("StoreScreen")
 	assert(store.card_buttons.size() == 1 and store.selected == 0)
+	assert(store.quantity.text == "Carried 3 · Store cap 5")
+	# Foraged potions can take the inventory above the Store purchase cap.
+	game.potions = 14
+	store._refresh()
+	assert(store.quantity.text == "Carried 14 · Store cap 5")
+	assert(game.buy_store_item(0) == "Potion pouch is full")
+	await capture("Foraged_inventory_1600x738")
+	game.potions = 3
+	store._refresh()
 	assert(game.get_node("ChapterIslandMusic").exploration.playing)
 	var card_size: Vector2 = store.card_buttons[0].size
 	assert(card_size.x < store.card_scroll.size.x * .50)
@@ -87,6 +96,24 @@ func run() -> void:
 	assert(store.card_buttons.size() == 1 and store.purchase.visible and store.price_icon.texture == store.CURRENCIES.GEM)
 	assert(game.outfit_selection() == 0 and not game.owns_gear("outfit",1))
 	assert(game.select_outfit(1) == "Outfit unavailable.")
+	# Block the real save file write after validation succeeds.
+	var before_failure: Dictionary = SAVE.load_progress().data
+	var previous_world: Dictionary = game.world_data.duplicate(true)
+	var previous_health: int = game.player.health
+	DirAccess.remove_absolute(SAVE.TEMP)
+	assert(DirAccess.make_dir_absolute(SAVE.TEMP) == OK)
+	assert(game.buy_store_item(0) == "Purchase could not be saved")
+	assert(game.buy_store_item(2) == "Purchase could not be saved")
+	assert(game.buy_store_item(4) == "Purchase could not be saved")
+	for slot in ["blade", "armor"]:
+		assert(game.change_gear(slot, true).begins_with("Save failed."))
+	assert(game.world_data == previous_world and game.player.health == previous_health)
+	assert(game.potions == 3 and game.shards == 19 and game.veil_gems == 4)
+	assert(game.blade_level == 0 and game.armor_level == 0)
+	assert(game.player.attack_damage == 1 and game.player.max_health == 100)
+	assert(SAVE.load_progress().data == before_failure)
+	assert(DirAccess.remove_absolute(SAVE.TEMP) == OK)
+	print("PASS failed potion, shield, outfit, blade upgrade and armor upgrade saves restore live and saved state")
 	game.veil_gems = 1
 	assert(game.buy_store_item(store.selected) == "Insufficient Veil Gems")
 	game.veil_gems = 2
@@ -171,6 +198,22 @@ func run() -> void:
 	await open_game()
 	assert(game.gear_selection() == {"blade":1,"shield":0,"armor":1} and game.shards == 9 and game.veil_gems == 0)
 	assert(game.owns_gear("blade",1) and game.owns_gear("shield",0) and game.owns_gear("armor",1))
+	# Currency boundaries are exercised only in this isolated test profile.
+	game.shards = SAVE.MAXIMUMS.shards - 1
+	game.veil_gems = SAVE.MAXIMUMS.veil_gems - 1
+	game._award_shards(8)
+	game._award_veil_gems(2)
+	assert(game.shards == SAVE.MAXIMUMS.shards and game.veil_gems == SAVE.MAXIMUMS.veil_gems)
+	assert(game._save_progress(false))
+	var capped: Dictionary = SAVE.load_progress().data
+	assert(capped.shards == game.shards and capped.veil_gems == game.veil_gems)
+	for currency in ["shards", "veil_gems"]:
+		for invalid_value in [-1, SAVE.MAXIMUMS[currency] + 1]:
+			var invalid := capped.duplicate(true)
+			invalid[currency] = invalid_value
+			assert(SAVE.save_progress(invalid) == ERR_INVALID_DATA)
+			assert(SAVE.load_progress().data == capped)
+	print("PASS both currency caps and safe rejection of invalid balances")
 	print("PASS touch tabs, selection, insufficient/success, balances, rapid tap, potion cap, Armory ownership, in-game Store, Back, reload and v5 migration")
 	game.queue_free()
 	await process_frame
