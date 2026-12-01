@@ -40,12 +40,16 @@ jobs:
       run:
         shell: pwsh
     steps:
-      - name: Checkout exact revision and hydrate LFS
+      - name: Checkout exact revision and fetch LFS objects
         uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           ref: ${{ github.sha }}
           lfs: true
           persist-credentials: false
+
+      - name: Hydrate working-tree LFS files from local objects
+        # Checkout fetches authenticated LFS objects but can leave existing pointers in place.
+        run: git lfs checkout
 
       - name: Install verified Godot and export templates
         run: ./tools/install_ci_godot.ps1 -Android -Directory (Join-Path $env:RUNNER_TEMP "veyra-engine-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT")
