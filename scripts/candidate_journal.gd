@@ -9,7 +9,6 @@ const LINE = Color("946b3c")
 var game
 var section := "Main"
 var selected := "main"
-var mobile_prompts := OS.has_feature("android") or OS.has_feature("ios")
 var page: VBoxContainer
 var sheet: Control
 var paper_body: TextureRect
@@ -161,14 +160,9 @@ func close(finished:Callable):
 	motion.tween_method(_set_unroll,unroll,0.0,.20).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	motion.chain().tween_callback(finished)
 
-func prompt_text(value:String) -> String:
-	if mobile_prompts:
-		return value.replace("COLLECT / E","Pick / Interact").replace("LIGHT / E","Interact")
-	return value
-
 func label(parent:Node,value:String,font_size:int,heading:=false) -> Label:
 	var item := Label.new()
-	item.text = prompt_text(value)
+	item.text = value
 	item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	item.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	item.add_theme_color_override("font_color",INK)

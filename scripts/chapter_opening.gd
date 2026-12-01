@@ -27,7 +27,6 @@ var _dodge_prompts := 0
 var _was_winding_up := false
 var _saw_windup := false
 var _health_at_crouch := 0
-var _uses_touch := OS.has_feature("mobile")
 
 func _ready() -> void:
 	_wolf = game.get_node_or_null("CampDemon4")
@@ -113,13 +112,13 @@ func _watch_wolf(position: Vector3) -> void:
 		return
 	var windup: bool = _wolf.get("_windup") > 0.0
 	if not has_beat(SWORD) and _wolf.get("_alert_time") > 0.0:
-		_cue("Tap Attack when it closes." if _uses_touch else "J · Strike when the wolf closes.", 3.0)
+		_cue("Tap Attack when the wolf closes.", 3.0)
 		_mark(SWORD)
 	if windup and not _was_winding_up and position.distance_to(_wolf.global_position) <= 3.55:
 		_saw_windup = true
 		_health_at_crouch = game.player.health
 		if not has_beat(DODGE) and _dodge_prompts < 2:
-			_cue("Dodge sideways as it crouches." if _uses_touch else "K · Dodge sideways as it crouches.", 1.6)
+			_cue("Tap Dodge to roll sideways as it crouches.", 1.6)
 			_dodge_prompts += 1
 			if _dodge_prompts == 2:
 				_mark(DODGE)
@@ -139,7 +138,7 @@ func objective() -> Dictionary:
 	var seals: int = game.seal_fragments.collected_ids.size()
 	var title := "THE WARNING"
 	var message := "Follow the ash to Tideseal Ruins."
-	var guide := "The warning bell fell silent. Follow the ash southwest from the beach and investigate the broken seal at Tideseal Ruins."
+	var guide := "The warning bell fell silent. Follow the ash southwest from the beach to Tideseal Ruins. Approach the broken seal and tap Interact to investigate."
 	var step := "Follow the ash to Tideseal Ruins."
 	if game.guardians.revealed():
 		title = "THE BROKEN SEAL"

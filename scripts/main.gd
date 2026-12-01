@@ -363,7 +363,7 @@ func _on_boss_defeated() -> void:
 func _on_player_defeated() -> void:
 	if not game_finished:
 		game_finished = true
-		status_label.text = "Aru has fallen  •  Press R to return to the shore"
+		status_label.text = "Aru has fallen."
 
 
 func _unhandled_key_input(event: InputEvent) -> void:

@@ -123,7 +123,7 @@ func select_tab(caption:String):
 		"Camera":
 			_slider("Camera sensitivity","camera_sensitivity",.25,2,.05)
 			_slider("Camera distance","camera_distance",4,9,.1)
-			_toggle("Invert vertical look","invert_y","Affects normal touch and mouse camera look.")
+			_toggle("Invert vertical look","invert_y","Reverses vertical camera movement when you drag.")
 			var pinch:=_card("Pinch zoom")
 			_text(pinch,"Use two fingers on empty gameplay space. Spread them to move closer; pinch together to move farther. Joystick and combat touches remain separate. Camera collision stays enabled.")
 		"Field Guide":

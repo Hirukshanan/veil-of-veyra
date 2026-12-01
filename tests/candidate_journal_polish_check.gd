@@ -24,8 +24,6 @@ func shot(name:String):
 
 func open_journal():
 	scene._show_journal()
-	scene.journal_view.mobile_prompts = true
-	scene.journal_view.render()
 
 func tap(caption:String):
 	assert(is_instance_valid(scene.journal_view))
@@ -40,9 +38,6 @@ func tap(caption:String):
 				event.index = 4
 				root.push_input(event,true)
 				await process_frame
-			if is_instance_valid(scene.journal_view) and not scene.journal_view.mobile_prompts:
-				scene.journal_view.mobile_prompts = true
-				scene.journal_view.render()
 			return
 	assert(false,"Missing touch action "+caption)
 
@@ -76,9 +71,8 @@ func run():
 	var copy := ""
 	for item in scene.journal_view.find_children("*","Label",true,false):
 		copy += item.text
-	assert("Pick / Interact" in copy and not "COLLECT / E" in copy)
-	assert(scene.journal_view.prompt_text("LIGHT / E")=="Interact")
-	checks.append("Opening uses moving rollers and a clipped paper reveal; Android-style text uses existing Pick / Interact")
+	assert("tap Interact" in copy and not "COLLECT / E" in copy)
+	checks.append("Opening uses moving rollers and a clipped paper reveal; journal uses touch prompts on every build")
 	await tap("Side")
 	await frames(20)
 	await shot("03_side_reward")
@@ -104,7 +98,11 @@ func run():
 	for id in [8,9,10]:
 		for herb in scene.herbs.plants.duplicate():
 			if int(herb.get_meta("pickup_id"))==id:
-				scene.player.position=herb.global_position
+				var approach: Vector3 = herb.global_position + Vector3(0, 0, .7)
+				scene.player.global_position = scene.landscape.ground_point(approach) + Vector3.UP * .14
+				for frame in range(3):
+					await physics_frame
+				assert(scene.herbs.nearest(scene.player.global_position) == herb)
 				scene._interact_world()
 	assert(scene.world_data.grove_reward and scene.shards==25)
 	open_journal()
@@ -132,6 +130,8 @@ func run():
 	var safe = scene.menu_scroll.get_parent()
 	safe.test_safe_rect=Rect2(34,12,732,360)
 	safe.refresh()
+	await frames(8)
+	await tap("Completed")
 	await frames(8)
 	await tap("Moonleaf Grove")
 	await frames(8)
@@ -186,7 +186,7 @@ func run():
 	await frames(12)
 	assert(not paused and not is_instance_valid(scene.journal_view))
 	checks.append("Wide/compact landscapes and journal/pause shortcuts close safely through the matching animation")
-	FileAccess.open(output+"/interaction_results.json",FileAccess.WRITE).store_string(JSON.stringify({"passed":true,"checks":checks,"captured_frames":frame_number,"playback_fps":20,"platform":"Windows Godot Compatibility","mobile_prompt_simulation":true,"Android_device_measured":false,"actors_held_for_capture":true,"grove_collection_and_bounty_use_existing_APIs":true},"  "))
+	FileAccess.open(output+"/interaction_results.json",FileAccess.WRITE).store_string(JSON.stringify({"passed":true,"checks":checks,"captured_frames":frame_number,"playback_fps":20,"platform":"Windows Godot Compatibility","touch_only_prompts":true,"Android_device_measured":false,"actors_held_for_capture":true,"grove_collection_and_bounty_use_existing_APIs":true},"  "))
 	scene.queue_free()
 	paused=false
 	await process_frame

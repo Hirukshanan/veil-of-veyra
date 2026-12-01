@@ -25,8 +25,6 @@ func run():
 	scene.player.set_physics_process(false)
 	for actor in get_nodes_in_group("combat_enemies"):actor.set_physics_process(false)
 	scene._show_journal()
-	scene.journal_view.mobile_prompts=true
-	scene.journal_view.render()
 	await record(36)
 	var button:Button
 	for item in scene.journal_view.find_children("*","Button",true,false):

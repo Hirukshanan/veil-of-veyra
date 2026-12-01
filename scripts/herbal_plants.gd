@@ -92,7 +92,7 @@ func collect(point: Vector3) -> bool:
 	return true
 
 func journal_text() -> String:
-	return "HERBAL GATHERING: %d/5\nFind cyan-flowered Moonleaf near paths and in the meadows. Approach and press COLLECT / E. Each plant adds one healing potion; use HEAL when injured. Plants and collection progress remain saved." % mini(collected,5)
+	return "HERBAL GATHERING: %d/5\nFind cyan-flowered Moonleaf near paths and in the meadows. Approach and tap Interact to collect a plant. Each plant adds one healing potion. Tap the potion when injured. Plants and collection progress remain saved." % mini(collected,5)
 
 func restore(ids: Array) -> void:
 	collected_ids.assign(ids)

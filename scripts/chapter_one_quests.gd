@@ -23,9 +23,9 @@ static func current(scene) -> Dictionary:
 	if scene.boss_spawned:
 		return {"title": "THE TIDEWRAITH", "message": "Defeat the Tidewraith Dragon.", "guide": "Return to the restored northern lantern. Use the field guide to prepare for the confrontation.", "reward": "80 Tide Shards on victory; secured optional bonuses are paid once.", "next": "Victory resolves the island's current curse. Exploration remains available."}
 	if scene.remaining_enemies == 0 and scene.seal_fragments.complete():
-		return {"title": "THE NORTHERN LANTERN", "message": "Restore the northern lantern.", "guide": "The seal is whole and the camps are quiet. Follow the inland trail to the northern lantern; approach and use LIGHT / E.", "reward": "Unlock the Tidewraith confrontation.", "next": "The Tidewraith becomes the current objective."}
+		return {"title": "THE NORTHERN LANTERN", "message": "Restore the northern lantern.", "guide": "The seal is whole and the camps are quiet. Follow the inland trail to the northern lantern; approach and tap Interact.", "reward": "Unlock the Tidewraith confrontation.", "next": "The Tidewraith becomes the current objective."}
 	if not scene.seal_fragments.complete():
-		return {"title": "THE LANTERN'S SEAL", "message": "Recover the three seal fragments.", "guide": "Search south-west Tideseal Ruins. Approach each cyan fragment and use COLLECT / E.", "reward": "Restore the seal needed by the northern lantern.", "next": "Clear all five camp wolves as well to unlock the lantern."}
+		return {"title": "THE LANTERN'S SEAL", "message": "Recover the three seal fragments.", "guide": "Search south-west Tideseal Ruins. Approach each cyan fragment and tap Interact to collect it.", "reward": "Restore the seal needed by the northern lantern.", "next": "Clear all five camp wolves as well to unlock the lantern."}
 	return {"title": "QUIET THE FOREST CAMPS", "message": "Clear the remaining camp wolves.", "guide": "The seal is recovered. Search the western forest and its hill clearings. Moonleaf along the paths provides healing.", "reward": "Clear the route required by the lantern. Optional Western Watch credit counts the western pair.", "next": "The northern lantern becomes available when all five wolves are defeated."}
 
 static func journal(scene) -> String:

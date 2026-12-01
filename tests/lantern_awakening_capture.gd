@@ -64,7 +64,6 @@ func run():
 	await inspection("after_wall",Vector3(66,4.5,26),Vector3(67,5.1,32))
 	await inspection("after_pedestal",Vector3(66,4.8,21.5),Vector3(62.5,3.5,25))
 	scene._show_journal()
-	scene.journal_view.mobile_prompts=true
 	scene.journal_view.choose("Completed","awakening")
 	await wait_frames(12)
 	await shot("13_journal_completed")

@@ -143,7 +143,7 @@ func _wolf_route() -> void:
 	_hero.set_move_input(Vector2.ZERO)
 	assert(saw_attack and wolf._windup > 0.0, "Expected actual alert and crouch")
 	await _wait(1)
-	assert("Dodge sideways" in _hint().message)
+	assert("Tap Dodge" in _hint().message)
 	while wolf._windup > .11:
 		await _wait(1)
 	var health: int = _hero.health

@@ -21,6 +21,7 @@ func run():
 	guide = game.tutorial_state()
 	assert(game.started and guide.enabled())
 	await frames(5)
+	assert(guide._copy.text == "Drag the joystick to move")
 	assert(guide.current == "move" and guide.visible, "Initial %s visible=%s rect=%s paused=%s" % [guide.current,guide.visible,guide._panel.get_global_rect(),paused])
 	var joystick: Control = game.mobile_hud.control("MovementJoystick")
 	var stick := joystick.get_global_rect().get_center()

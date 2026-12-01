@@ -248,7 +248,16 @@ func _cancel_bite() -> void:
 	_bite_pending = false
 	_warning.hide()
 
+func take_weapon_hit(amount: int, heavy: bool, _source: Vector3) -> void:
+	# Once the Warg locks its heading, a light cut still deals damage.
+	# Heavy hits and parries can interrupt the committed bite.
+	var committed := (_windup > 0 and _windup <= windup_duration * .42) or _bite_pending
+	_receive_damage(amount, kind == Kind.BRUTE and committed and not heavy)
+
 func take_damage(amount: int) -> void:
+	_receive_damage(amount, false)
+
+func _receive_damage(amount: int, keep_bite: bool) -> void:
 	if health <= 0:
 		return
 	if amount <= 0:
@@ -256,9 +265,10 @@ func take_damage(amount: int) -> void:
 	preload("res://scripts/damage_number.gd").show_hit(self, mini(amount, health), body_height + 0.65)
 	health -= amount
 	_health_label.text = "%s  %d / %d" % [display_name, maxi(0, health), _maximum_health]
-	_hit_time = 0.18
-	_cancel_bite()
-	_attack_cooldown = maxf(_attack_cooldown, 0.35)
+	if not keep_bite or health <= 0:
+		_hit_time = 0.18
+		_cancel_bite()
+		_attack_cooldown = maxf(_attack_cooldown, 0.35)
 	if health <= 0:
 		collision_layer = 0
 		collision_mask = 0

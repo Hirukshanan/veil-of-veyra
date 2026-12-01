@@ -29,6 +29,7 @@ var rescue_position := Vector3(0, 1, 27)
 const ATTACK_BUFFER_WINDOW := 0.18
 const SPIRIT_MAX := 100
 const BURST_RADIUS := 3.0
+const ATTACK_SOLIDS := 1 | 4 | 8 | 16
 
 var health := 100
 var max_health := 100
@@ -100,8 +101,9 @@ func _physics_process(delta: float) -> void:
 		take_damage(20)
 	_attack_cooldown = maxf(0.0, _attack_cooldown - delta)
 	_heavy_time = maxf(0.0, _heavy_time - delta)
+	_hit_time = maxf(0.0, _hit_time - delta)
 	if _attack_buffer > 0.0:
-		if _attack_cooldown <= 0.0 and _dodge_time <= 0.0:
+		if _attack_cooldown <= 0.0 and _dodge_time <= 0.0 and _hit_time <= 0.0:
 			_attack_buffer = 0.0
 			attack()
 		else:
@@ -109,7 +111,6 @@ func _physics_process(delta: float) -> void:
 	_combo_window = maxf(0.0, _combo_window - delta)
 	if _combo_window == 0.0:
 		combo_step = 0
-	_hit_time = maxf(0.0, _hit_time - delta)
 	_attack_time = maxf(0.0, _attack_time - delta)
 	_dodge_cooldown = maxf(0.0, _dodge_cooldown - delta)
 	_invulnerability_time = maxf(0.0, _invulnerability_time - delta)
@@ -132,7 +133,7 @@ func _physics_process(delta: float) -> void:
 		spirit_burst()
 	if _burst_requested:
 		_burst_requested = false
-		if spirit >= SPIRIT_MAX and _attack_cooldown <= 0.0:
+		if spirit >= SPIRIT_MAX and _attack_cooldown <= 0.0 and _dodge_time <= 0.0 and _hit_time <= 0.0:
 			_perform_spirit_burst()
 
 	var direction := Vector3(input_vector.x, 0, input_vector.y).rotated(Vector3.UP, _camera_pivot.global_rotation.y)
@@ -249,15 +250,14 @@ func set_move_input(value: Vector2) -> void:
 
 
 func attack() -> void:
-	if not blade_equipped:
+	if not blade_equipped or get_tree().paused or health <= 0:
 		return
-	end_guard()
-	if get_tree().paused or health <= 0:
-		return
-	if _attack_cooldown > 0.0:
-		if _attack_cooldown <= ATTACK_BUFFER_WINDOW:
+	var recovery := maxf(_attack_cooldown, maxf(_dodge_time, _hit_time))
+	if recovery > 0.0:
+		if recovery <= ATTACK_BUFFER_WINDOW:
 			_attack_buffer = ATTACK_BUFFER_WINDOW
 		return
+	end_guard()
 	sprint_enabled = false
 	_attack_buffer = 0.0
 	combo_step = combo_step % 3 + 1
@@ -278,26 +278,24 @@ func attack() -> void:
 	if health <= 0 or swing_id != _swing_id:
 		return
 	var connected := false
-	var targets := _attack_area.get_overlapping_bodies()
-	for area in _attack_area.get_overlapping_areas():
-		var body := _weapon_target(area)
-		if body != null:
-			targets.append(body)
-	for body in targets:
-		if body.has_method("take_damage") and int(body.get("health")) > 0:
-			var before := int(body.get("health"))
-			_deal_weapon_hit(body, damage, false)
-			connected = connected or int(body.get("health")) < before
+	var contacts: Array[Node3D] = _attack_area.get_overlapping_bodies()
+	contacts.append_array(_attack_area.get_overlapping_areas())
+	var seen := {}
+	for collider in contacts:
+		var body := _eligible_attack_target(collider, seen)
+		if body == null:
+			continue
+		var before := int(body.get("health"))
+		_deal_weapon_hit(body, damage, false)
+		connected = connected or int(body.get("health")) < before
 	if connected:
 		spirit = mini(SPIRIT_MAX, spirit + 25)
 
 
 func spirit_burst() -> void:
-	if not blade_equipped:
+	if not blade_equipped or get_tree().paused or health <= 0 or spirit < SPIRIT_MAX or _attack_cooldown > 0.0 or _dodge_time > 0.0 or _hit_time > 0.0:
 		return
 	end_guard()
-	if get_tree().paused or health <= 0 or spirit < SPIRIT_MAX or _attack_cooldown > 0.0:
-		return
 	_burst_requested = true
 
 
@@ -316,9 +314,10 @@ func _perform_spirit_burst() -> void:
 	query.transform = Transform3D(Basis.IDENTITY, global_position + Vector3.UP)
 	query.collision_mask = 2
 	query.collide_with_areas = true
+	var seen := {}
 	for hit in get_world_3d().direct_space_state.intersect_shape(query, 32):
-		var body := _weapon_target(hit.collider)
-		if body != null and body.has_method("take_damage") and int(body.get("health")) > 0:
+		var body := _eligible_attack_target(hit.collider, seen)
+		if body != null:
 			body.call("take_damage", attack_damage * 3)
 	play_sound("sword")
 	var pulse := MeshInstance3D.new()
@@ -343,9 +342,9 @@ func _perform_spirit_burst() -> void:
 
 
 func dodge() -> void:
-	end_guard()
 	if get_tree().paused or _dodge_cooldown > 0.0 or health <= 0:
 		return
+	end_guard()
 	var input_vector := _touch_move
 	var keyboard_vector := Input.get_vector(&"move_left", &"move_right", &"move_forward", &"move_back")
 	if keyboard_vector.length_squared() > 0.01:
@@ -415,6 +414,19 @@ func _weapon_target(collider: Node3D) -> Node3D:
 	if collider is Area3D:
 		return collider.get_parent() as Node3D if collider.is_in_group("weapon_hurtboxes") else null
 	return collider
+
+# Resolve body and hurtbox overlaps to one damage event per attack.
+func _eligible_attack_target(collider: Node3D, seen: Dictionary) -> Node3D:
+	var body := _weapon_target(collider)
+	if not is_instance_valid(body) or seen.has(body) or not body.has_method("take_damage") or int(body.get("health")) <= 0:
+		return null
+	seen[body] = true
+	var exclude: Array[RID] = [get_rid()]
+	if body is CollisionObject3D:
+		exclude.append(body.get_rid())
+	var ray := PhysicsRayQueryParameters3D.create(
+		global_position + Vector3.UP * .9, body.global_position + Vector3.UP * .8, ATTACK_SOLIDS, exclude)
+	return body if get_world_3d().direct_space_state.intersect_ray(ray).is_empty() else null
 
 func take_charge_damage(amount: int, direction: Vector3) -> void:
 	var before := health
@@ -626,9 +638,9 @@ func cancel_swing() -> void:
 		_heavy_warning.hide()
 
 func toggle_sprint() -> void:
-	end_guard()
 	if get_tree().paused or health <= 0 or _attack_cooldown > 0.0 or _dodge_time > 0.0:
 		return
+	end_guard()
 	if sprint_enabled:
 		sprint_enabled = false
 	elif stamina >= 20.0:
@@ -653,11 +665,9 @@ func _sprint_speed(delta: float, input_strength: float) -> float:
 		stamina = minf(MAX_STAMINA, stamina + 18.0 * delta)
 	return MOVE_SPEED
 func heavy_attack() -> void:
-	if not blade_equipped:
+	if not blade_equipped or get_tree().paused or health <= 0 or stamina < HEAVY_COST or _attack_cooldown > 0.0 or _dodge_time > 0.0 or _hit_time > 0.0:
 		return
 	end_guard()
-	if get_tree().paused or health <= 0 or stamina < HEAVY_COST or _attack_cooldown > 0.0 or _dodge_time > 0.0 or _hit_time > 0.0:
-		return
 	stamina -= HEAVY_COST
 	tutorial_action.emit("heavy")
 	sprint_enabled = false
@@ -686,6 +696,7 @@ func heavy_attack() -> void:
 	query.collision_mask = 2
 	query.collide_with_areas = true
 	var connected := false
+	var seen := {}
 	for hit in get_world_3d().direct_space_state.intersect_shape(query, 32):
 		var body := _weapon_target(hit.collider)
 		if body == null or not body.has_method("take_damage") or int(body.get("health")) <= 0:
@@ -693,6 +704,8 @@ func heavy_attack() -> void:
 		var offset := body.global_position - global_position
 		var flat := Vector3(offset.x, 0, offset.z)
 		if flat.length() > 2.6 or absf(offset.y) > 1.8 or flat.normalized().dot(-global_basis.z) < 0.5:
+			continue
+		if _eligible_attack_target(hit.collider, seen) == null:
 			continue
 		var before := int(body.get("health"))
 		_deal_weapon_hit(body, attack_damage * 4, true)

@@ -209,10 +209,6 @@ func _show_hint(id: String, _now: int) -> void:
 	_until = 7200
 	_heading.text = HINTS[id][0]
 	_copy.text = HINTS[id][1]
-	# Short camera and movement cues remain useful on the desktop review build.
-	if not OS.has_feature("mobile"):
-		if id == "move": _copy.text = "Use WASD or drag the stick. Follow the ash inland."
-		if id == "look": _copy.text = "Right-drag or drag with a finger on open ground to turn the camera."
 	_height_cache.clear()
 	if is_instance_valid(_fade):
 		_fade.kill()
@@ -288,4 +284,3 @@ func _draw() -> void:
 	if _target.has_area():
 		var center := _target.get_center() - global_position
 		draw_arc(center, _target.size.x * .5 + 3, 0, TAU, 40, Color("d9b97caa"), 2, true)
-
