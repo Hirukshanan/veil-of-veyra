@@ -1,0 +1,72 @@
+name: Chapter I CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: chapter-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression:
+    name: Chapter I validation
+    runs-on: windows-2025
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout for change detection
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        env:
+          GIT_LFS_SKIP_SMUDGE: '1'
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Detect documentation-only changes
+        id: scope
+        env:
+          PUSH_BASE: ${{ github.event.before }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          $docsOnly = $false
+          if ($env:EVENT_NAME -ne 'workflow_dispatch') {
+              $base = if ($env:EVENT_NAME -eq 'pull_request') { 'HEAD^1' } else { $env:PUSH_BASE }
+              if ($base -match '^(HEAD\^1|[a-f0-9]{40})$') {
+                  $paths = @(git diff --name-only --no-renames $base HEAD)
+                  if ($LASTEXITCODE -eq 0 -and $paths.Count) {
+                      $docsOnly = @($paths | Where-Object { $_ -notmatch '^(docs/|[^/]+\.md$)' }).Count -eq 0
+                  }
+              }
+          }
+          Add-Content -LiteralPath $env:GITHUB_OUTPUT "docs_only=$($docsOnly.ToString().ToLowerInvariant())"
+          if ($docsOnly) { Add-Content -LiteralPath $env:GITHUB_STEP_SUMMARY 'Documentation-only change. Regression job completed without Godot or LFS downloads.' }
+
+      - name: Checkout revision and hydrate LFS
+        if: steps.scope.outputs.docs_only != 'true'
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.sha }}
+          lfs: true
+          persist-credentials: false
+
+      - name: Install verified standard Godot
+        if: steps.scope.outputs.docs_only != 'true'
+        run: ./tools/install_ci_godot.ps1 -Directory (Join-Path $env:RUNNER_TEMP 'veyra-engine')
+
+      - name: Run isolated Chapter I checks with procedural wolf fallback
+        if: steps.scope.outputs.docs_only != 'true'
+        run: |
+          $wolf = 'assets/characters/literock/Dire_Wolf_Lite.glb'
+          if (Test-Path -LiteralPath $wolf) { throw 'The standalone licensed model must stay off hosted CI.' }
+          # The tracked remap would otherwise make ResourceLoader.exists true without a compiled model.
+          if (Test-Path -LiteralPath "$wolf.import") { Remove-Item -LiteralPath "$wolf.import" }
+          ./tools/run_ci_checks.ps1 -ArtMode Fallback -OutputRoot $env:RUNNER_TEMP

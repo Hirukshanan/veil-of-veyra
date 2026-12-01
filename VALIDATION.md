@@ -2,6 +2,8 @@
 
 Validate the normal Chapter I entry point in Godot 4.7.2. Use a separate user-data profile for each test, since several checks write campaign saves.
 
+See [Chapter I CI and Android debug builds](docs/CI.md) for the automated regression gate, isolated local command and manual APK workflow.
+
 ## Windows PowerShell
 
 From the repository root, with the Godot console executable available as `godot`:

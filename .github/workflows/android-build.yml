@@ -1,0 +1,94 @@
+name: Android debug APK
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-debug-apk
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Verify private build authorization
+    runs-on: windows-2025
+    timeout-minutes: 5
+    steps:
+      - name: Check trusted source and licensed runner availability
+        shell: pwsh
+        env:
+          PRIVATE_REPOSITORY: ${{ github.event.repository.private }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          LICENSED_RUNNER_READY: ${{ vars.VEYRA_ANDROID_RUNNER_READY }}
+        run: |
+          if ($env:PRIVATE_REPOSITORY -ne 'true' -or $env:GITHUB_REF -cne "refs/heads/$env:DEFAULT_BRANCH") {
+              throw 'APK artifacts require a private repository and dispatch from its default branch.'
+          }
+          if ($env:LICENSED_RUNNER_READY -ne 'true') {
+              throw 'The authorized licensed Windows runner has not been provisioned. See docs/CI.md.'
+          }
+
+  build:
+    name: Validate exact revision and build debug APK
+    needs: preflight
+    environment: android-ci
+    runs-on: [self-hosted, Windows, X64, veyra-licensed]
+    timeout-minutes: 75
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout exact revision and hydrate LFS
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          ref: ${{ github.sha }}
+          lfs: true
+          persist-credentials: false
+
+      - name: Install verified Godot and export templates
+        run: ./tools/install_ci_godot.ps1 -Android -Directory (Join-Path $env:RUNNER_TEMP "veyra-engine-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT")
+
+      - name: Verify JDK and install Android SDK packages
+        run: |
+          if (!$env:JAVA_HOME -or !$env:ANDROID_HOME -or !$env:VEYRA_SDKMANAGER) {
+              throw 'Provision the JDK, Android SDK root and approved sdkmanager on the licensed runner.'
+          }
+          $settings = Get-Content -LiteralPath (Join-Path $env:JAVA_HOME 'release') -Raw
+          if ($settings -notmatch '(?m)^JAVA_VERSION="17(?:\.|")') { throw 'The build runner requires JDK 17.' }
+          $env:Path = (Join-Path $env:JAVA_HOME 'bin') + [IO.Path]::PathSeparator + $env:Path
+          & $env:VEYRA_SDKMANAGER "--sdk_root=$env:ANDROID_HOME" 'platform-tools' 'platforms;android-36' 'build-tools;36.0.0'
+          if ($LASTEXITCODE -ne 0) { throw 'Android SDK package installation failed.' }
+          Add-Content -LiteralPath $env:GITHUB_PATH (Join-Path $env:JAVA_HOME 'bin')
+
+      - name: Validate with licensed art and export
+        id: export_apk
+        run: |
+          $revision = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $revision -cne $env:GITHUB_SHA) { throw 'Unexpected source revision.' }
+          if (!$env:VEYRA_WOLF_SOURCE -or !(Test-Path -LiteralPath $env:VEYRA_WOLF_SOURCE -PathType Leaf)) {
+              throw 'The licensed standalone wolf model is missing from this runner.'
+          }
+          $destination = 'assets/characters/literock/Dire_Wolf_Lite.glb'
+          git check-ignore -q -- $destination
+          if ($LASTEXITCODE -ne 0 -or (Test-Path -LiteralPath $destination)) { throw 'Expected an isolated checkout without the licensed model.' }
+          $artifact = Join-Path $env:RUNNER_TEMP "veyra-apk-$env:GITHUB_RUN_ID-$env:GITHUB_RUN_ATTEMPT"
+          try {
+              Copy-Item -LiteralPath $env:VEYRA_WOLF_SOURCE -Destination $destination
+              ./tools/build_ci_android.ps1 -OutputDirectory $artifact
+              Add-Content -LiteralPath $env:GITHUB_OUTPUT "artifact_directory=$artifact"
+          } finally {
+              if (Test-Path -LiteralPath $destination) { Remove-Item -LiteralPath $destination -Force }
+          }
+
+      - name: Upload APK and verification summary
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: veil-of-veyra-ci-debug-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ steps.export_apk.outputs.artifact_directory }}/*.apk
+            ${{ steps.export_apk.outputs.artifact_directory }}/build-summary.txt
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
