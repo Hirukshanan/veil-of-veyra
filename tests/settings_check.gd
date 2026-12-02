@@ -77,11 +77,9 @@ func _run() -> void:
 	assert(scene.frame_limit == 30 and Engine.max_fps == 30, "Invalid settings must fall back to Moderate")
 	assert(scene.shadows_enabled and sun.shadow_enabled, "Invalid shadow settings must use default")
 	_check_android_graphics(scene, sun)
-	print("PASS: settings controls, pause, camera scaling, save/reload, discard, mute, sound streams, invalid values")
 	paused = false
-	await create_timer(0.4).timeout
-	scene.queue_free()
-	await process_frame
+	await preload("res://tests/fixture_teardown.gd").free_scene_and_drain_audio(self, scene)
+	print("PASS: settings controls, pause, camera scaling, save/reload, discard, mute, sound streams, invalid values")
 	quit()
 
 func _check_android_graphics(scene, sun: DirectionalLight3D) -> void:

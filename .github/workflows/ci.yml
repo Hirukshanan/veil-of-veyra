@@ -74,4 +74,24 @@ jobs:
           if (Test-Path -LiteralPath $wolf) { throw 'The standalone licensed model must stay off hosted CI.' }
           # The tracked remap would otherwise make ResourceLoader.exists true without a compiled model.
           if (Test-Path -LiteralPath "$wolf.import") { Remove-Item -LiteralPath "$wolf.import" }
-          ./tools/run_ci_checks.ps1 -ArtMode Fallback -OutputRoot $env:RUNNER_TEMP
+          $diagnostics = Join-Path $env:RUNNER_TEMP 'veyra-ci-diagnostics'
+          New-Item -ItemType Directory -Path $diagnostics -Force | Out-Null
+          $log = Join-Path $diagnostics 'validation.log'
+          try {
+              ./tools/run_ci_checks.ps1 -ArtMode Fallback -OutputRoot $diagnostics *>&1 |
+                  Tee-Object -FilePath $log
+          } catch {
+              $_ | Out-String | Add-Content -LiteralPath $log
+              throw
+          }
+
+      - name: Upload Chapter I diagnostic logs
+        if: ${{ !cancelled() && steps.scope.outputs.docs_only == 'false' }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: chapter-i-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/veyra-ci-diagnostics/validation.log
+            ${{ runner.temp }}/veyra-ci-diagnostics/veyra-ci-*/*/godot.log
+          if-no-files-found: ignore
+          retention-days: 7

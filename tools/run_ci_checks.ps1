@@ -89,19 +89,11 @@ function Invoke-GodotCheck($name, $seconds, $arguments, $pass = '') {
         if (!$finished) { throw "$name timed out after ${seconds}s. See $logPath." }
         $hasPass = $pass -and $log -match ('(?m)^' + [regex]::Escape($pass))
         $errors = @($log -split '\r?\n' | Where-Object { $_ -match '(?i)^\s*(?:ERROR:|SCRIPT ERROR:|SHADER ERROR:|Parse Error:|Fatal error:|CrashHandlerException:|handle_crash:)' })
-        # Narrow baseline exception after the isolated accelerated Bear fixture completed.
-        if ($name -eq 'cursed_bear_combat_check' -and $hasPass) {
-            $known = @($errors | Where-Object { $_ -match '^ERROR: \d+ resources? still in use at exit \(run with --verbose for details\)\.$' })
-            if ($known.Count -eq 1) {
-                Write-Output "Known $name teardown diagnostic: $($known[0])"
-                $errors = @($errors | Where-Object { $_ -ne $known[0] })
-            }
-        }
         $warnings = @($log -split '\r?\n' | Where-Object { $_ -match '^WARNING:' } | Select-Object -Unique)
         foreach ($warning in $warnings) { Write-Output "$name $warning" }
         if ($errors.Count) { $errors | Write-Output }
         if ($process.ExitCode -ne 0 -or $errors.Count -or ($pass -and !$hasPass)) {
-            throw "$name failed (exit $($process.ExitCode), required final PASS '$pass'). See $logPath."
+            throw "$name failed (exit $($process.ExitCode), final PASS found: $([bool]$hasPass)). See $logPath."
         }
         if ($hasPass) { $log -split '\r?\n' | Where-Object { $_.StartsWith($pass) } | Write-Output }
         Write-Output ('{0} passed in {1:N1}s' -f $name, $timer.Elapsed.TotalSeconds)
@@ -124,10 +116,17 @@ if (!$ImportOnly) {
         @('save_check', 60, 'PASS: legacy migration, world validation'),
         @('autosave_check', 60, 'PASS: 180ms disk latency')
     )
+    $failedChecks = [Collections.Generic.List[string]]::new()
     foreach ($check in $checks) {
         $name, $fps, $pass = $check
-        Invoke-GodotCheck $name 300 @('--fixed-fps', $fps, '--quit-after', 8500, '--script', "res://tests/$name.gd") $pass
+        try {
+            Invoke-GodotCheck $name 300 @('--verbose', '--fixed-fps', $fps, '--quit-after', 8500, '--script', "res://tests/$name.gd") $pass
+        } catch {
+            $failedChecks.Add($name)
+            Write-Output $_.Exception.Message
+        }
     }
+    if ($failedChecks.Count) { throw "Regression checks failed: $($failedChecks -join ', ')." }
 }
 $summary = 'Godot {0}, {1} art, {2:N1}s' -f $version, $ArtMode, $clock.Elapsed.TotalSeconds
 Write-Output $summary

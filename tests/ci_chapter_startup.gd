@@ -21,7 +21,6 @@ func run() -> void:
 	assert(not FileAccess.file_exists("user://campaign.cfg"))
 	var intended := OS.get_environment("VEYRA_ART_MODE") == "Intended"
 	assert(ResourceLoader.exists(WOLF, "PackedScene") == intended)
+	await preload("res://tests/fixture_teardown.gd").free_scene_and_drain_audio(self, game)
 	print("PASS Chapter I startup, isolated user data and requested wolf asset mode")
-	game.queue_free()
-	await process_frame
 	quit()

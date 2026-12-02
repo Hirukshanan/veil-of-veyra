@@ -88,9 +88,7 @@ func run() -> void:
 		assert(metrics.CampDemon2_committed_light and not metrics.CampDemon4_committed_light)
 		assert(not metrics.CampDemon2_committed_heavy and not metrics.CampDemon4_committed_heavy)
 		print("PASS: Chapter I contact deduplication, wall blocking, rejected action isolation")
-	game.queue_free()
-	await process_frame
-	await create_timer(.4).timeout
+	await preload("res://tests/fixture_teardown.gd").free_scene_and_drain_audio(self, game)
 	quit()
 
 func shape(parent: CollisionObject3D, size: Vector3) -> void:

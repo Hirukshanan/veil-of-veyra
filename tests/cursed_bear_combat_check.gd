@@ -105,9 +105,7 @@ func _check() -> void:
 	assert(deaths == 1 and bear.collision_layer == 0 and bear.animator.current_animation == "Death")
 	await ticks(120)
 	assert(not bear.is_physics_processing() and bear.state == bear.State.DEAD)
-	arena.queue_free()
-	await process_frame
-	await create_timer(.45, true, false, true).timeout
+	await preload("res://tests/fixture_teardown.gd").free_scene_and_drain_audio(self, arena)
 	print("PASS: detection, chase, range and repeat rules, four melee patterns, three claw hits, dodge, sword counter, charge hit and wall stagger, occlusion, ledge, heavy stagger, rage and death")
 	quit()
 
