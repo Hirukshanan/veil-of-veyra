@@ -65,9 +65,8 @@ func run() -> void:
 	check_fit("success layout")
 	var saved: Dictionary = SAVE.load_progress().data
 	assert(saved.shards == 4 and saved.armor_level == 2)
+	await preload("res://tests/fixture_teardown.gd").free_scene_and_drain_audio(self, game)
 	print("PASS full layout, safe areas, currency frame removal, touch actions, purchase validation and saved upgrade")
-	game.queue_free()
-	await frames(5)
 	quit()
 
 func check_fit(profile: String) -> void:

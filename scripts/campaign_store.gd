@@ -6,7 +6,9 @@ const PROGRESSION := preload("res://scripts/character_progression.gd")
 const PATH := "user://campaign.cfg"
 const BACKUP := PATH + ".bak"
 const TEMP := PATH + ".tmp"
-const VERSION := 7
+const VERSION := 8
+const XP_SCHEMA := 7
+const INVESTIGATION := preload("res://scripts/chapter_investigation.gd")
 const OWNED_EQUIPMENT := "owned_equipment"
 const EMBERSTEEL := 1
 const THORNWARD := 2
@@ -16,13 +18,13 @@ const DEFAULTS := {"shards": 0, "veil_gems": 0, "blade_level": 0, "armor_level":
 const MAXIMUMS := {"shards": 999999, "veil_gems": 999999, "blade_level": 4, "armor_level": 4}
 
 static func fresh_world() -> Dictionary:
-	return {"cleared": [], "herbs": [], "lantern": false, "position": Vector3(0,0,27), "health": 100, "potions": 3, "accepted": false, "reported": false, "bounty_reward": false, "grove_reward": false, "seal_fragments": [], OWNED_EQUIPMENT: 0, PROGRESSION.KEY: PROGRESSION.empty()}
+	return {"cleared": [], "herbs": [], "lantern": false, "position": Vector3(0,0,27), "health": 100, "potions": 3, "accepted": false, "reported": false, "bounty_reward": false, "grove_reward": false, "seal_fragments": [], OWNED_EQUIPMENT: 0, PROGRESSION.KEY: PROGRESSION.empty(), INVESTIGATION.KEY: INVESTIGATION.empty()}
 
 static func valid_world(world: Variant, completed: bool, armor: int) -> bool:
 	if not world is Dictionary:
 		return false
 	for key in fresh_world():
-		if key != PROGRESSION.KEY and not world.has(key):
+		if key not in [PROGRESSION.KEY, INVESTIGATION.KEY] and not world.has(key):
 			return false
 	for key in ["cleared", "herbs", "seal_fragments"]:
 		var limit: int = {"cleared":6,"herbs":13,"seal_fragments":3}[key]
@@ -144,9 +146,16 @@ static func read_file(path: String) -> Dictionary:
 	if not valid_world(data.world_data, data.completed, data.armor_level):
 		return {"error": ERR_INVALID_DATA}
 	if version < VERSION:
+		data.world_data[INVESTIGATION.KEY] = INVESTIGATION.empty()
+	elif not INVESTIGATION.valid(data.world_data.get(INVESTIGATION.KEY)):
+		return {"error": ERR_INVALID_DATA}
+	if version < XP_SCHEMA:
 		data.world_data[PROGRESSION.KEY] = PROGRESSION.migrate(data.world_data, version, data.completed)
 	elif not PROGRESSION.valid(data.world_data):
 		return {"error": ERR_INVALID_DATA}
+	for quest in data.world_data[INVESTIGATION.KEY].completed:
+		if INVESTIGATION.QUESTS[quest].reward not in data.world_data[PROGRESSION.KEY].claims:
+			return {"error": ERR_INVALID_DATA}
 	data.world_data.erase("relics")
 	data.world_data.erase("relic_reward")
 	if version < 5:
@@ -154,7 +163,7 @@ static func read_file(path: String) -> Dictionary:
 	# Earlier saves may contain the removed fast-travel state.
 	data.world_data.erase("discovered")
 	data.world_data.erase("checkpoint")
-	return {"error": OK, "data": data, "migrated": version != VERSION}
+	return {"error": OK, "data": data, "migrated": version != VERSION, "source_version": version}
 
 static func legacy_ownership(data: Dictionary) -> int:
 	# The shield was available to every existing journey before Store ownership.

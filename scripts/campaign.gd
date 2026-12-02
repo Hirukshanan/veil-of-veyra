@@ -1005,10 +1005,11 @@ func _load_progress() -> void:
 	for key in result.data:
 		set(key, result.data[key])
 	if result.migrated:
-		var ledger: Dictionary = world_data[CHARACTER_XP.KEY]
-		_pending_xp.assign(ledger.claims)
-		_migration_xp = ledger.xp
-		world_data[CHARACTER_XP.KEY] = CHARACTER_XP.empty()
+		if result.source_version < CAMPAIGN_STORE.XP_SCHEMA:
+			var ledger: Dictionary = world_data[CHARACTER_XP.KEY]
+			_pending_xp.assign(ledger.claims)
+			_migration_xp = ledger.xp
+			world_data[CHARACTER_XP.KEY] = CHARACTER_XP.empty()
 		if _save_progress(false):
 			notice = "Journey updated. Saved island progress, shards and upgrades are retained."
 	if result.recovered and not _save_failed:

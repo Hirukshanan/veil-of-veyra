@@ -214,7 +214,6 @@ func run() -> void:
 			assert(SAVE.save_progress(invalid) == ERR_INVALID_DATA)
 			assert(SAVE.load_progress().data == capped)
 	print("PASS both currency caps and safe rejection of invalid balances")
+	await preload("res://tests/fixture_teardown.gd").free_scene_and_drain_audio(self, game)
 	print("PASS touch tabs, selection, insufficient/success, balances, rapid tap, potion cap, Armory ownership, in-game Store, Back, reload and v5 migration")
-	game.queue_free()
-	await process_frame
 	quit()

@@ -1,6 +1,7 @@
 extends RefCounted
 
 const KEY := "character_progression"
+const INVESTIGATION := preload("res://scripts/chapter_investigation.gd")
 const THRESHOLDS := [0, 100, 250, 450, 700, 1000, 1350, 1750, 2200, 2700]
 const WOLVES := {0: "ch1.wolf.0", 1: "ch1.wolf.1", 3: "ch1.wolf.3", 4: "ch1.wolf.4"}
 const WARG := "ch1.q08"
@@ -13,8 +14,9 @@ const AWAKENING := "ch1.q23"
 const WATCH := "ch1.s04"
 const MOONLEAF := "ch1.s05"
 
-# All other ch1.qNN and ch1.sNN IDs are reserved for their approved content.
+# Remaining ch1.qNN and ch1.sNN IDs are reserved for their approved content.
 const XP := {
+	"ch1.q01": 30, "ch1.q02": 90,
 	"ch1.wolf.0": 20, "ch1.wolf.1": 20, "ch1.wolf.3": 20, "ch1.wolf.4": 20,
 	WARG: 130, FOX: 130, BOAR: 130, LANTERN: 55, GROVE: 65,
 	BEAR: 300, AWAKENING: 175, WATCH: 70, MOONLEAF: 55,
@@ -39,7 +41,7 @@ static func journal_text(xp: int) -> String:
 	var level := level_for(xp)
 	if level == THRESHOLDS.size():
 		return "Aru · Level %d · %d XP" % [level, xp]
-	return "Aru · Level %d · %d / %d XP" % [level, xp, THRESHOLDS[level]]
+	return "Aru · Level %d · %d / %d XP · %d to next level" % [level, xp, THRESHOLDS[level], THRESHOLDS[level] - xp]
 
 static func add_claim(ledger: Dictionary, id: String) -> void:
 	if not XP.has(id) or id in ledger.claims:
@@ -49,6 +51,9 @@ static func add_claim(ledger: Dictionary, id: String) -> void:
 
 static func has_milestone(world: Dictionary, id: String) -> bool:
 	match id:
+		"ch1.q01", "ch1.q02":
+			var quest := INVESTIGATION.SHORE if id == "ch1.q01" else INVESTIGATION.BELL
+			return quest in world[INVESTIGATION.KEY].completed
 		WARG:
 			return 2 in world.cleared and 0 in world.seal_fragments and world.has("guardian_quest")
 		FOX:
@@ -96,7 +101,7 @@ static func migrate(world: Dictionary, version: int, completed: bool) -> Diction
 		and not world.get("ancient_grove_investigated", false)
 	for id in XP:
 		# No historical save records independent provenance for spawn index 2.
-		if id == WARG or (version == 2 and id == MOONLEAF):
+		if id in [WARG, "ch1.q01", "ch1.q02"] or (version == 2 and id == MOONLEAF):
 			continue
 		if possible_v1_resave and (id == LANTERN or WOLVES.values().has(id)):
 			continue

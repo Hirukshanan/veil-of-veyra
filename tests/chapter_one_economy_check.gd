@@ -50,6 +50,14 @@ func run() -> void:
 	await ready_world()
 	assert(game.started and not paused and game.shards == 0 and game.veil_gems == 0 and game.potions == 3)
 	assert(game.gear_selection() == {"blade":0,"shield":-1,"armor":0})
+	var opening_data = game.investigation.DATA
+	for id in opening_data.EVIDENCE:
+		hero.global_position = game.investigation.targets[id]
+		game._interact_world()
+	game._show_journal()
+	assert(game.investigation.compare("cut", opening_data.CASES[opening_data.CASE].evidence).is_empty())
+	assert(hero.character_xp == 120 and hero.level == 2)
+	game._resume()
 	hero.position = game.seal_fragments.get_node("Scenery").global_position
 	game._interact_world()
 	assert(game.guardians.revealed() and game.seal_fragments.collected_ids.is_empty())
@@ -59,7 +67,7 @@ func run() -> void:
 	assert(game.shards == 4 and game.veil_gems == 0)
 	game.get_node("CampDemon2").take_damage(10000)
 	assert(game.shards == 24 and game.veil_gems == 1 and game.seal_fragments.collected_ids == [0])
-	assert(hero.character_xp == 150 and hero.level == 2)
+	assert(hero.character_xp == 270 and hero.level == 3)
 	game._pause_game()
 	menu_button("Save and return").pressed.emit()
 	assert(game.title_screen.visible and not game.camp_menu and paused)
@@ -123,7 +131,7 @@ func run() -> void:
 			assert(game.grove.stage() == 2 and game.shards == 12 and not game._temple_unlocked())
 			game.continue_button.pressed.emit()
 	assert(game.shards == 20 and game._temple_unlocked())
-	assert(hero.character_xp == 530 and hero.level == 4)
+	assert(hero.character_xp == 650 and hero.level == 4)
 	game._interact_world()
 	assert(game.shards == 20)
 	print("PASS New Game, zero gems for wolves, guardian payouts, Store balances, upgrades, Northern Lantern and Ancient Grove")
@@ -182,7 +190,7 @@ func run() -> void:
 	assert(game.world_data.bear_awakening_seen and bear.target == hero and not game.bear_intro.active)
 	bear.take_damage(10000)
 	assert(game.shards == 95 and game.veil_gems == 5 and game.world_data[QUEST.BEAR_FLAG] and not game.completed)
-	assert(hero.character_xp == 945 and hero.level == 5)
+	assert(hero.character_xp == 1065 and hero.level == 6)
 	game._bear_victory()
 	assert(game.shards == 95 and game.veil_gems == 5)
 	# Pass around the fallen Bear before entering the sanctum.
@@ -203,13 +211,13 @@ func run() -> void:
 			break
 		await physics_frame
 	assert(game.shards == 152 and game.veil_gems == 6 and game.completed and game.awakening.finished() and not game.boss_spawned)
-	assert(hero.character_xp == 1190 and hero.level == 6)
+	assert(hero.character_xp == 1310 and hero.level == 6)
 	game._finish_bear_chapter()
 	assert(game.shards == 152 and game.veil_gems == 6)
 	await open_world()
 	assert(game.completed and game.shards == 152 and game.veil_gems == 6 and game.awakening.finished() and game.potions == 7)
 	assert(game.shrine.in_cell and game.awakening.gate.get_child(0).disabled)
-	assert(hero.character_xp == 1190 and hero.level == 6)
+	assert(hero.character_xp == 1310 and hero.level == 6)
 	game.title_screen.find_child("Store",true,false).pressed.emit()
 	storefront = game.get_node("StoreScreen")
 	assert(game.world_data.bounty_reward)
@@ -265,10 +273,7 @@ func run() -> void:
 	game.awakening.skip()
 	assert(game.shards == 91 and game.veil_gems == 6 and game.awakening.finished())
 	assert(hero.character_xp == 990 and hero.level == 5)
-	print("PASS Bear and finale award six gems total, duplicate guards, legacy migration, death/reload, Store cap, and cinematic Skip")
-	current_scene.queue_free()
-	await process_frame
-	for i in 12:
-		await process_frame
+	await preload("res://tests/fixture_teardown.gd").free_scene_and_drain_audio(self, current_scene)
 	assert(Node.get_orphan_node_ids().is_empty(), "Active scene left orphan nodes after teardown")
+	print("PASS Bear and finale award six gems total, duplicate guards, legacy migration, death/reload, Store cap, and cinematic Skip")
 	quit()

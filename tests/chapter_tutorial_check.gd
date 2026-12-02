@@ -147,6 +147,7 @@ func run():
 	game.continue_button.pressed.emit()
 	await frames(8)
 	assert(not is_instance_valid(game.tutorial_state()) and game.started)
+	await preload("res://tests/fixture_teardown.gd").free_scene_and_drain_audio(self, game)
 	print("PASS Chapter I tutorial: real multi-touch, movement, combat, pause, successful interaction, layouts, reload, death, skip and older saves")
 	quit()
 

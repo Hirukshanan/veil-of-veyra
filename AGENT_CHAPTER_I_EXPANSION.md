@@ -1,8 +1,8 @@
 # Veil of Veyra — Chapter I Expansion: Agent Roadmap
 
-**Status:** Phase 7.2.4-A approved. Phase 7.2.4-B implemented for owner review.
+**Status:** Phases 7.2.4-A and 7.2.4-B approved. Phase 7.2.4-C implemented for owner review.
 
-**Baseline:** Android v0.13.4, build 41. The Phase B review candidate uses v0.13.5, build 42.
+**Baseline:** Phase B review uses Android v0.13.5 build 42. The corrected Phase C review uses v0.13.7 build 44.
 
 **Purpose:** A durable handoff for Codex and future development agents. Read this alongside the root AGENTS.md; existing preservation and cleanup rules remain in force.
 
@@ -27,7 +27,7 @@ Read project.godot, export_presets.cfg, README.md, RELEASE_STATUS.md, VALIDATION
 - 7.2.1: contextual tutorial and Field Guide implemented; mobile-only text correction applied.
 - 7.2.2: single-hit resolution, obstruction checks, input recovery and Dire Warg refinement implemented. Manual combat balance pending.
 - 7.2.3: economy audit completed. Fresh Chapter I verified budget: 172 mandatory Tide Shards, 188 when counting all four ordinary wolves, and 228 with all optional rewards. Six Veil Gems are available. The earlier 188 route figure includes the optional wolf payouts. Crimson Warden costs 2 Gems. Existing equipment, potion prices and shared upgrades remain approved.
-- Phase B derives Aru’s level from the schema 7 XP ledger. The existing HUD and Journal show progress. Combat and equipment calculations still use their own values.
+- The approved XP ledger remains the source of Aru’s level. Phase C adds Q01 and Q02 to its existing award list. Schema 8 stores investigation evidence and outcomes with the ledger. Combat and equipment keep their existing calculations.
 - Current Android debug preset has internet permission disabled and Gradle disabled. This is not a production online configuration.
 - Known review items: Store potion count wording and Buy state when carried count >= 5 (verify actual button behavior; distinguish store purchase cap from inventory capacity), legacy Boar charge-only fixture expectation and production resource lifecycle review. The settings, startup and Bear test audio teardown follow-up is recorded in Section 6A. Keep cleanup separate; investigate sooner if actual runtime defects block a phase.
 - Existing local saves and local uncommitted changes may differ from GitHub. Inspect before editing. Recent desktop tests are not independent physical-device acceptance.
@@ -127,6 +127,8 @@ Set up the quality gate before expanding the story or introducing XP, quests, lo
 ### Verified outcome and outstanding limits
 
 - The owner confirmed **Chapter I CI passed on GitHub at commit cbb842d** on 2026-12-02. This is the hosted procedural-wolf fallback regression lane. A separate local clean-checkout verification of the teardown correction confirmed 341 LFS SHA-256 matches, Godot 4.7.2 import, and 12 of 12 regressions in 297 seconds with no ObjectDB or resource-in-use shutdown diagnostics. Hosted job metadata for the green run was unavailable through the accessible endpoint during the Phase A review. See the [CI runbook](docs/CI.md) for scope and reproduction.
+- Hosted [run 46807616878](https://github.com/Hirukshanan/veil-of-veyra/actions/runs/46807616878) at `9f36ea9` passed the XP fixture. The economy fixture returned exit code 0 and emitted its PASS marker, but Godot reported four leaked ObjectDB instances and one resource still in use. The same revision passed the full economy fixture twice in a clean local procedural-wolf checkout. A focused probe using the Lantern Awakening soundtrack reproduced retained WAV playback and its source on all four trials with frame-only teardown, and had clean shutdown on all four trials with the shared teardown. Godot 4.7.2 releases stopped playback during mixer processing. See the [engine source](https://github.com/godotengine/godot/blob/4.7.2-stable/servers/audio/audio_server.cpp) and [upstream shutdown issue](https://github.com/godotengine/godot/issues/76745).
+- The economy, bridge, tutorial, Store and mobile Armory fixtures now use the shared scene teardown. The first local fallback run identified the bridge warning as retained MP3 playback. The hosted log also showed shutdown warnings in tutorial, Store and mobile Armory. Production audio and CI failure rules are unchanged. On the Phase C feature branch, the full local runner verified all 341 LFS files, imported the project in Godot 4.7.2 and passed all 15 regressions in both procedural fallback (425.5 seconds) and intended art (442.1 seconds), using isolated profiles. Neither lane reported ObjectDB or resource-in-use shutdown diagnostics. The fallback lane emitted the expected missing licensed-model notices. A hosted PR run remains pending.
 - Local P0 Android export produced a 185,754,975-byte ARM64 debug APK for v0.13.4 build 41 using the actual preset. Archive, manifest and disposable signing were verified. Hosted manual APK dispatch, hosted artifact delivery, owner-compatible signing in that workflow and physical Android acceptance are outstanding. The disposable CI certificate cannot update the owner's existing install. The approved local signing route remains available.
 - Intended Dire Wolf Lite art uses the owner's licensed local asset. Hosted CI exercises the procedural fallback. The authorized private Windows build runner and local license-compliant asset provisioning are pending. The standalone GLB stays out of Git, LFS, logs and CI artifacts. Existing extracted textures remain a separate licensing review before additional source redistribution.
 - The teardown correction drains stopped audio in affected test fixtures and removes the old Bear resource error exception. Production lifecycle and orphan checks, including historical buried-temple reports, remain within the separately scoped cleanup review. The legacy Boar charge-only fixture mismatch remains outside the curated gate. The green headless run does not establish phone frame pacing, temperature, battery endurance or licensed-art acceptance.
@@ -165,8 +167,8 @@ Run exactly one authorized phase at a time; stop at its review gate. Do not auto
 | --- | --- | --- |
 | 7.2.4-P0 | CI/CD foundation: GitHub Actions validation on relevant changes, isolated regression checks, manual Android APK build and artifact verification. | Hosted regression green and owner authorized Phase A. Hosted APK validation pending. |
 | 7.2.4-A | Final story and investigation design, 24 main beats, ten side quests, treasure redistribution, XP and deterministic save migration. Documentation only. | Owner approved. |
-| 7.2.4-B | Implement the approved XP curve, existing-event allowlist, isolated migration tests and mobile HUD feedback. Preserve stats, gameplay, economy and reserved future IDs. | Implemented for owner review. |
-| 7.2.4-C | Persistent quest/evidence/deduction foundation with one integrated vertical slice (Silent Bell); validate mobile UI, retry, early actions and save compatibility. | Planned |
+| 7.2.4-B | Implement the approved XP curve, existing-event allowlist, isolated migration tests and mobile HUD feedback. Preserve stats, gameplay, economy and reserved future IDs. | Owner approved. Hosted CI and physical Android acceptance pending. |
+| 7.2.4-C | Persistent quest, evidence and deduction foundation. Q01 Silent Shore and Q02 Severed Bell in the real opening, with E01–E04 and C01 in the existing Journal. Corrective review adds fitted bell collision, staged case notes and replayable action-based guidance. | Corrective pass for owner review. |
 | 7.2.4-D | Treasure chest system with one approved chest asset and one integrated cache; safe rewards, visual approval, save/reload, mobile profiling; expand variants only after review. | Planned |
 | 7.2.4-E | Evidence-based environmental puzzle and secret discovery vertical slice; mobile interaction and fallback; preserve routes and collisions. | Planned |
 | 7.2.4-F1 | Acts I–II integrated, tutorial preserved, mystery and first cache playable. | Planned |
@@ -185,14 +187,15 @@ Do not conflate design approval, implementation, automated tests, physical accep
 
 ## 8. Agent workflow and review contract
 
-1. Inspect the local working tree, actual entry scene, current code and related historical reports. Preserve unrelated changes. Work on existing main; no new branch/worktree unless owner requests.
+1. Inspect the local working tree, actual entry scene, current code and related historical reports. Preserve unrelated changes and personal saves. Use a dedicated feature or fix branch for each development phase.
 2. Default to GPT-6.2 High single-agent development. Use a second Medium agent only for independent work that clearly benefits; reserve Extra High for difficult architecture/debugging. Owner chooses actual available model configuration.
 3. Before edits, state scope, dependencies, expected files, risks, acceptance criteria and rollback. Major art, story, combat/economy or architecture changes require review. Do not implement phases merely because they appear above.
 4. Implement small vertical slices in the playable game, not disconnected demos. Keep mobile performance, save compatibility and approved visual identity as constraints.
 5. Run targeted existing and new regression tests with isolated save profiles; check errors and final PASS, not exit status alone. Compare before/after performance under equivalent conditions. Verify real touch layouts and safe areas. For content, include full dependency and reward coverage and early/late/legacy completion routes. Capture genuine Godot screenshots or short recordings only as needed.
 6. Where runtime changes require a review APK, increment version/build from actual local values, preserve debug package ID and signing compatibility, verify manifest/signature, and record artifact location. Documentation-only work does not require an APK or version bump.
 7. Report what changed, evidence, tests, remaining warnings, unverified claims, file list, physical test instructions, proposed commit message and next gate. Keep temporary media/logs out of production exports and do not remove retained source/license evidence.
-8. The owner controls approvals, commits and pushes for subsequent code changes. Do not commit/push without explicit authorization. Keep personal saves and signing credentials safe.
+8. Run local regressions before committing and obtain owner approval before committing or pushing. Keep signing credentials safe.
+9. Commit and push implementation to the development branch only, then open a pull request targeting `main`. Require successful GitHub Actions CI and owner review before merging. Never force-push, rewrite history or bypass required checks. The owner controls merge authorization.
 
 ## 9. Immediate handoff
 
@@ -201,4 +204,4 @@ The approved Phase 7.2.4-A design remains the reference for later content.
 - [Chapter I story, quests and investigation cases](docs/PHASE_7_2_4_A_STORY.md)
 - [XP, rewards, side content, puzzles, performance and save design](docs/PHASE_7_2_4_A_PROGRESSION.md)
 
-Phase A is approved. Phase B covers actual existing events, saves and progression display. See the [XP foundation verification](docs/PHASE_7_2_4_B_XP.md) for migration, tests and Android review. Phase C requires separate owner approval. The hosted CI baseline and the separate Android dispatch, licensed-art provisioning, signing, physical verification and production cleanup items remain recorded in Section 6A.
+Phase A and the [Phase B XP foundation](docs/PHASE_7_2_4_B_XP.md) are approved. Phase B's hosted XP check passed in run 46807616878. The overall hosted run failed on the economy fixture. Physical Android acceptance remains outstanding. The [Phase C review](docs/PHASE_7_2_4_C_INVESTIGATION.md) covers the real opening and raises attainable totals to 1,105 XP on the main route and 1,310 XP with existing optional rewards. Corrective review v0.13.7 build 44 passed the full local Godot 4.7.2 gate with intended wolf art and all 15 regressions. The signed ARM64 APK matches the v43 review package and certificate. The full local procedural fallback lane also passed after the fixture fixes in Section 6A. Hosted fallback CI for the corrective candidate and physical Galaxy A37 acceptance are pending. Phase D requires separate owner approval. Section 6A retains the hosted CI baseline and outstanding Android dispatch, licensing, hosted signing and production cleanup items.

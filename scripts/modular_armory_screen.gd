@@ -95,6 +95,15 @@ func _ready() -> void:
 	upgrade_ok = _chime(523.25, 783.99)
 	upgrade_error = _chime(233.08, 174.61)
 	_choose(0)
+	_guide("armory_open")
+
+func _guided_category(index: int) -> void:
+	_choose(index)
+	_guide("armory_category")
+
+func _guide(id: String) -> void:
+	if game.has_method("guide_event"):
+		game.guide_event(id)
 
 func _build_header(root: VBoxContainer) -> void:
 	header_panel = _panel(root, 11)
@@ -166,7 +175,7 @@ func _build_items(parent: HBoxContainer) -> void:
 	categories.add_theme_constant_override("separation", 8)
 	column.add_child(categories)
 	for index in SLOTS.size():
-		var button := _button(categories, ["Weapons", "Shields", "Body Armor", "Outfit"][index], _choose.bind(index))
+		var button := _button(categories, ["Weapons", "Shields", "Body Armor", "Outfit"][index], _guided_category.bind(index))
 		button.toggle_mode = true
 		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tabs.append(button)
@@ -309,6 +318,7 @@ func _inspect(index: int) -> void:
 	inspecting = true
 	status.text = ""
 	_refresh()
+	_guide("armory_item")
 
 func _refresh() -> void:
 	var slot: String = SLOTS[section]
@@ -402,6 +412,7 @@ func _change(upgrade: bool) -> void:
 		var result: String = game.change_gear(slot, true)
 		var ok := result == "Upgrade saved."
 		if ok:
+			_guide("armory_upgrade_tip")
 			upgrade_after = Time.get_ticks_msec() + 425
 			status.text = "Upgrade Successful · Level %d · %d Tide Shards spent" % [level + 1, cost]
 		else:
@@ -412,6 +423,8 @@ func _change(upgrade: bool) -> void:
 	else:
 		status.add_theme_color_override("font_color", STORE.GOLD)
 		status.text = game.select_gear(slot, -1 if game.gear_selection()[slot] == option else option)
+		if status.text == "Loadout saved.":
+			_guide("armory_equip_tip")
 		inspecting = false
 	_refresh()
 
