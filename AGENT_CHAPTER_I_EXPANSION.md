@@ -1,7 +1,9 @@
 # Veil of Veyra — Chapter I Expansion: Agent Roadmap
 
-**Status:** Owner-approved direction; implementation is phase-gated.  
-**Baseline:** Android v0.13.4, build 41, on main (verified repository configuration, 2026-12-01).  
+**Status:** Phase 7.2.4-A approved. Phase 7.2.4-B implemented for owner review.
+
+**Baseline:** Android v0.13.4, build 41. The Phase B review candidate uses v0.13.5, build 42.
+
 **Purpose:** A durable handoff for Codex and future development agents. Read this alongside the root AGENTS.md; existing preservation and cleanup rules remain in force.
 
 ## 1. Product direction and non-negotiable constraints
@@ -25,7 +27,7 @@ Read project.godot, export_presets.cfg, README.md, RELEASE_STATUS.md, VALIDATION
 - 7.2.1: contextual tutorial and Field Guide implemented; mobile-only text correction applied.
 - 7.2.2: single-hit resolution, obstruction checks, input recovery and Dire Warg refinement implemented. Manual combat balance pending.
 - 7.2.3: economy audit completed. Fresh Chapter I verified budget: 172 mandatory Tide Shards, 188 when counting all four ordinary wolves, and 228 with all optional rewards. Six Veil Gems are available. The earlier 188 route figure includes the optional wolf payouts. Crimson Warden costs 2 Gems. Existing equipment, potion prices and shared upgrades remain approved.
-- Current player.gd declares level = 1; premium_hud.gd displays hero.level. The inspected campaign save defaults have no character XP field. Audit all references before replacing this placeholder with real progression.
+- Phase B derives Aru’s level from the schema 7 XP ledger. The existing HUD and Journal show progress. Combat and equipment calculations still use their own values.
 - Current Android debug preset has internet permission disabled and Gradle disabled. This is not a production online configuration.
 - Known review items: Store potion count wording and Buy state when carried count >= 5 (verify actual button behavior; distinguish store purchase cap from inventory capacity), legacy Boar charge-only fixture expectation and production resource lifecycle review. The settings, startup and Bear test audio teardown follow-up is recorded in Section 6A. Keep cleanup separate; investigate sooner if actual runtime defects block a phase.
 - Existing local saves and local uncommitted changes may differ from GitHub. Inspect before editing. Recent desktop tests are not independent physical-device acceptance.
@@ -81,7 +83,7 @@ Introduce a compact data-driven quest/evidence catalog with stable IDs and valid
 
 Aru must actually gain experience and level up. Character level is distinct from blade/armor upgrade levels, Tide Shards, Veil Gems and Spirit meter. Audit hero.level, all damage/stat formulas, save defaults, migration, HUD rendering, rewards and equipment interactions before adding the system.
 
-### Proposed progression model for review
+### Approved progression curve and implemented foundation
 
 Use cumulative nonnegative integer XP as the source of truth. Derive level from the versioned thresholds below. Fresh journeys start at level 1 and 0 XP. Expanded Chapter I targets are level 8 on the main route (1,955 XP) and level 10 for full completion (2,700 XP). Keep earned XP for future chapters.
 
@@ -125,7 +127,7 @@ Set up the quality gate before expanding the story or introducing XP, quests, lo
 ### Verified outcome and outstanding limits
 
 - The owner confirmed **Chapter I CI passed on GitHub at commit cbb842d** on 2026-12-02. This is the hosted procedural-wolf fallback regression lane. A separate local clean-checkout verification of the teardown correction confirmed 341 LFS SHA-256 matches, Godot 4.7.2 import, and 12 of 12 regressions in 297 seconds with no ObjectDB or resource-in-use shutdown diagnostics. Hosted job metadata for the green run was unavailable through the accessible endpoint during the Phase A review. See the [CI runbook](docs/CI.md) for scope and reproduction.
-- Local P0 Android export produced a 185,754,975-byte ARM64 debug APK for v0.13.4 build 41 using the actual preset. Archive, manifest and disposable signing were verified. Hosted manual APK dispatch, hosted artifact delivery, owner-compatible signing and physical Android acceptance are outstanding. The disposable CI certificate cannot update the owner's existing install. The approved local signing route remains available.
+- Local P0 Android export produced a 185,754,975-byte ARM64 debug APK for v0.13.4 build 41 using the actual preset. Archive, manifest and disposable signing were verified. Hosted manual APK dispatch, hosted artifact delivery, owner-compatible signing in that workflow and physical Android acceptance are outstanding. The disposable CI certificate cannot update the owner's existing install. The approved local signing route remains available.
 - Intended Dire Wolf Lite art uses the owner's licensed local asset. Hosted CI exercises the procedural fallback. The authorized private Windows build runner and local license-compliant asset provisioning are pending. The standalone GLB stays out of Git, LFS, logs and CI artifacts. Existing extracted textures remain a separate licensing review before additional source redistribution.
 - The teardown correction drains stopped audio in affected test fixtures and removes the old Bear resource error exception. Production lifecycle and orphan checks, including historical buried-temple reports, remain within the separately scoped cleanup review. The legacy Boar charge-only fixture mismatch remains outside the curated gate. The green headless run does not establish phone frame pacing, temperature, battery endurance or licensed-art acceptance.
 
@@ -162,8 +164,8 @@ Run exactly one authorized phase at a time; stop at its review gate. Do not auto
 | Phase | Deliverable and acceptance gate | State |
 | --- | --- | --- |
 | 7.2.4-P0 | CI/CD foundation: GitHub Actions validation on relevant changes, isolated regression checks, manual Android APK build and artifact verification. | Hosted regression green and owner authorized Phase A. Hosted APK validation pending. |
-| 7.2.4-A | Final story and investigation design, 24 main beats, ten side quests, treasure redistribution, XP and deterministic save migration. Documentation only. | Refined design awaiting final owner approval. |
-| 7.2.4-B | Implement the approved XP curve, existing-event allowlist, isolated migration tests and mobile HUD feedback. Preserve stats, gameplay, economy and reserved future IDs. | Planned pending owner approval. |
+| 7.2.4-A | Final story and investigation design, 24 main beats, ten side quests, treasure redistribution, XP and deterministic save migration. Documentation only. | Owner approved. |
+| 7.2.4-B | Implement the approved XP curve, existing-event allowlist, isolated migration tests and mobile HUD feedback. Preserve stats, gameplay, economy and reserved future IDs. | Implemented for owner review. |
 | 7.2.4-C | Persistent quest/evidence/deduction foundation with one integrated vertical slice (Silent Bell); validate mobile UI, retry, early actions and save compatibility. | Planned |
 | 7.2.4-D | Treasure chest system with one approved chest asset and one integrated cache; safe rewards, visual approval, save/reload, mobile profiling; expand variants only after review. | Planned |
 | 7.2.4-E | Evidence-based environmental puzzle and secret discovery vertical slice; mobile interaction and fallback; preserve routes and collisions. | Planned |
@@ -194,9 +196,9 @@ Do not conflate design approval, implementation, automated tests, physical accep
 
 ## 9. Immediate handoff
 
-Phase 7.2.4-A is the documentation-only expansion review:
+The approved Phase 7.2.4-A design remains the reference for later content.
 
 - [Chapter I story, quests and investigation cases](docs/PHASE_7_2_4_A_STORY.md)
 - [XP, rewards, side content, puzzles, performance and save design](docs/PHASE_7_2_4_A_PROGRESSION.md)
 
-The seven-act direction, investigation structure, 24 main beats, ten side quests and cumulative thresholds were accepted for further design. The refinements above and in both design documents are ready for final owner approval. Phase B requires separate authorization and uses existing events only. The hosted CI baseline and pending Android dispatch, licensed-art provisioning, signing, physical verification and production cleanup remain recorded in Section 6A.
+Phase A is approved. Phase B covers actual existing events, saves and progression display. See the [XP foundation verification](docs/PHASE_7_2_4_B_XP.md) for migration, tests and Android review. Phase C requires separate owner approval. The hosted CI baseline and the separate Android dispatch, licensed-art provisioning, signing, physical verification and production cleanup items remain recorded in Section 6A.

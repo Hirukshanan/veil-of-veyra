@@ -28,22 +28,30 @@ const STORE_ITEMS := [
 func _cost(level: int) -> int:
 	return UPGRADE_COSTS[clampi(level, 0, UPGRADE_COSTS.size()-1)]
 
+func has_character_progression() -> bool:
+	return true
+
 func _defeat_world_enemy(index: int) -> void:
 	if index >= 0 and index < 5 and index not in world_data.cleared:
 		_award_shards(WARG_SHARDS if index == CHAPTER_GUARDIANS.WARG_INDEX else WOLF_SHARDS)
 		if index == CHAPTER_GUARDIANS.WARG_INDEX:
 			_award_veil_gems(1)
+			_queue_character_xp(CHARACTER_XP.WARG)
+		else:
+			_queue_character_xp(CHARACTER_XP.WOLVES[index])
 	super._defeat_world_enemy(index)
 
 func _defeat_fox() -> void:
 	if not guardians.fox_defeated():
 		_award_shards(FOX_SHARDS)
 		_award_veil_gems(1)
+		_queue_character_xp(CHARACTER_XP.FOX)
 	super._defeat_fox()
 
 func _defeat_boar() -> void:
 	if not world_data.get("boar_defeated", false):
 		_award_veil_gems(1)
+		_queue_character_xp(CHARACTER_XP.BOAR)
 	super._defeat_boar()
 
 func _boar_shard_reward() -> int:
@@ -59,6 +67,7 @@ func _bear_victory() -> void:
 	if not world_data.get(CHAPTER_GUARDIANS.BEAR_FLAG, false):
 		world_data["bear_shards_paid"] = true
 		_award_veil_gems(2)
+		_queue_character_xp(CHARACTER_XP.BEAR)
 	super._bear_victory()
 
 func _finish_bear_chapter() -> void:

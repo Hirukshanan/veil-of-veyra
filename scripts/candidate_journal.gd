@@ -1,6 +1,7 @@
 extends Control
 
 const Q = preload("res://scripts/chapter_one_quests.gd")
+const PROGRESSION := preload("res://scripts/character_progression.gd")
 const PAPER = preload("res://assets/ui/quest_parchment.jpg")
 const TITLE = preload("res://assets/ui/fonts/Cinzel.ttf")
 const BODY = preload("res://assets/ui/fonts/CrimsonText-Regular.ttf")
@@ -224,6 +225,8 @@ func render():
 	top.add_child(title)
 	label(title,"CHAPTER I",12,true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	label(title,"Quests of Veyra",22 if compact else 28,true).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	if game.has_character_progression():
+		label(title, PROGRESSION.journal_text(game.player.character_xp), 17).horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	button(top,"Return to hunt",game._close_journal_animated).custom_minimum_size.x = 170
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation",6)

@@ -2,6 +2,7 @@ extends "res://scripts/main.gd"
 
 const SAVE_PATH := "user://campaign.cfg"
 const CAMPAIGN_STORE = preload("res://scripts/campaign_store.gd")
+const CHARACTER_XP := preload("res://scripts/character_progression.gd")
 const SETTINGS_PATH := "user://settings.cfg"
 const BOAR_SCRIPT = preload("res://scripts/demon_boar.gd")
 const CHAPTER_QUESTS = preload("res://scripts/chapter_one_quests.gd")
@@ -12,6 +13,12 @@ var world_data := CAMPAIGN_STORE.fresh_world()
 var _world_ready := false
 var _autosave_time := 0.0
 var _autosave_thread: Thread
+var _autosave_xp: Dictionary
+var _pending_xp: Array[String] = []
+var _migration_xp := 0
+var xp_gain := 0
+var xp_level_up := false
+var xp_notice_until := 0
 var _save_failed := false
 var shards := 0
 var veil_gems := 0
@@ -197,6 +204,7 @@ func _interact_lantern() -> void:
 		return
 	lantern_lit = true
 	_award_shards(_lantern_shard_reward())
+	_queue_character_xp(CHARACTER_XP.LANTERN)
 	if lantern_flame:
 		lantern_flame.show()
 	if lantern_label:
@@ -260,6 +268,7 @@ func _ready() -> void:
 		world_data.cleared.append(5)
 	environment_chapter = 0
 	super._ready()
+	player.character_xp = world_data[CHARACTER_XP.KEY].xp
 	herbs.collector = player
 	player.camera_zoom_finished.connect(_on_camera_zoom_finished)
 	_load_settings()
@@ -910,7 +919,10 @@ func _progress_snapshot(capture := true) -> Dictionary:
 	var data := {}
 	for key in ["shards", "veil_gems", "blade_level", "armor_level", "completed", "world_data"]:
 		data[key] = get(key)
-	return data.duplicate(true)
+	data = data.duplicate(true)
+	for id in _pending_xp:
+		CHARACTER_XP.add_claim(data.world_data[CHARACTER_XP.KEY], id)
+	return data
 
 func _write_progress(data: Dictionary) -> Error:
 	return CAMPAIGN_STORE.save_progress(data)
@@ -924,6 +936,7 @@ func _start_autosave() -> void:
 	if progress_unreadable or _autosave_thread != null:
 		return
 	var snapshot := _progress_snapshot()
+	_autosave_xp = snapshot.world_data[CHARACTER_XP.KEY].duplicate(true)
 	_autosave_thread = Thread.new()
 	var error := _autosave_thread.start(_write_progress.bind(snapshot), Thread.PRIORITY_LOW)
 	if error != OK:
@@ -935,7 +948,9 @@ func _finish_autosave(wait := false) -> void:
 		return
 	var result: Error = _autosave_thread.wait_to_finish()
 	_autosave_thread = null
-	_save_result(result)
+	if _save_result(result):
+		_publish_character_xp(_autosave_xp)
+	_autosave_xp = {}
 
 func _save_progress(capture := true) -> bool:
 	# Serialize quest/menu/exit writes after an in-flight autosave, keeping the newest state.
@@ -943,7 +958,38 @@ func _save_progress(capture := true) -> bool:
 	if progress_unreadable:
 		notice = "Save protected: unreadable progress was not overwritten. Use New journey to reset it."
 		return false
-	return _save_result(_write_progress(_progress_snapshot(capture)))
+	var snapshot := _progress_snapshot(capture)
+	if not _save_result(_write_progress(snapshot)):
+		return false
+	_publish_character_xp(snapshot.world_data[CHARACTER_XP.KEY])
+	return true
+
+func has_character_progression() -> bool:
+	return false
+
+func _queue_character_xp(id: String) -> void:
+	if has_character_progression() and CHARACTER_XP.XP.has(id) and id not in _pending_xp and id not in world_data[CHARACTER_XP.KEY].claims:
+		_pending_xp.append(id)
+
+func _publish_character_xp(ledger: Dictionary) -> void:
+	var previous_xp: int = world_data[CHARACTER_XP.KEY].xp
+	if ledger.xp == previous_xp:
+		return
+	world_data[CHARACTER_XP.KEY] = ledger
+	for id in ledger.claims:
+		_pending_xp.erase(id)
+	var baseline := maxi(previous_xp, _migration_xp)
+	_migration_xp = 0
+	if is_instance_valid(player):
+		player.character_xp = ledger.xp
+	if ledger.xp <= baseline or not has_character_progression():
+		return
+	if Time.get_ticks_msec() >= xp_notice_until:
+		xp_gain = 0
+		xp_level_up = false
+	xp_gain += ledger.xp - baseline
+	xp_level_up = xp_level_up or CHARACTER_XP.level_for(ledger.xp) > CHARACTER_XP.level_for(baseline)
+	xp_notice_until = Time.get_ticks_msec() + 4500
 
 func _exit_tree() -> void:
 	# A scene reload must not leave a worker writing over the next journey.
@@ -958,9 +1004,14 @@ func _load_progress() -> void:
 		return
 	for key in result.data:
 		set(key, result.data[key])
-	if result.get("migrated", false):
-		notice = "Journey updated. Saved island progress, shards and upgrades are retained."
-	if result.recovered:
+	if result.migrated:
+		var ledger: Dictionary = world_data[CHARACTER_XP.KEY]
+		_pending_xp.assign(ledger.claims)
+		_migration_xp = ledger.xp
+		world_data[CHARACTER_XP.KEY] = CHARACTER_XP.empty()
+		if _save_progress(false):
+			notice = "Journey updated. Saved island progress, shards and upgrades are retained."
+	if result.recovered and not _save_failed:
 		notice = "Previous progress recovered from backup. The most recent save may be lost."
 
 func _toggle_journal() -> void:
@@ -1111,11 +1162,13 @@ func _claim_optional_rewards() -> void:
 	if herbs.grove_count() >= herbs.GROVE_GOAL and not world_data.grove_reward:
 		_award_shards(herbs.GROVE_REWARD)
 		world_data.grove_reward = true
+		_queue_character_xp(CHARACTER_XP.MOONLEAF)
 	if not completed:
 		return
 	if keeper.reported and not world_data.bounty_reward:
 		_award_shards(15)
 		world_data.bounty_reward = true
+		_queue_character_xp(CHARACTER_XP.WATCH)
 
 func _world_changed() -> void:
 	if _world_ready:

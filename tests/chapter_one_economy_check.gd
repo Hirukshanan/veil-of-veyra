@@ -59,6 +59,7 @@ func run() -> void:
 	assert(game.shards == 4 and game.veil_gems == 0)
 	game.get_node("CampDemon2").take_damage(10000)
 	assert(game.shards == 24 and game.veil_gems == 1 and game.seal_fragments.collected_ids == [0])
+	assert(hero.character_xp == 150 and hero.level == 2)
 	game._pause_game()
 	menu_button("Save and return").pressed.emit()
 	assert(game.title_screen.visible and not game.camp_menu and paused)
@@ -122,6 +123,7 @@ func run() -> void:
 			assert(game.grove.stage() == 2 and game.shards == 12 and not game._temple_unlocked())
 			game.continue_button.pressed.emit()
 	assert(game.shards == 20 and game._temple_unlocked())
+	assert(hero.character_xp == 530 and hero.level == 4)
 	game._interact_world()
 	assert(game.shards == 20)
 	print("PASS New Game, zero gems for wolves, guardian payouts, Store balances, upgrades, Northern Lantern and Ancient Grove")
@@ -180,6 +182,7 @@ func run() -> void:
 	assert(game.world_data.bear_awakening_seen and bear.target == hero and not game.bear_intro.active)
 	bear.take_damage(10000)
 	assert(game.shards == 95 and game.veil_gems == 5 and game.world_data[QUEST.BEAR_FLAG] and not game.completed)
+	assert(hero.character_xp == 945 and hero.level == 5)
 	game._bear_victory()
 	assert(game.shards == 95 and game.veil_gems == 5)
 	# Pass around the fallen Bear before entering the sanctum.
@@ -200,11 +203,13 @@ func run() -> void:
 			break
 		await physics_frame
 	assert(game.shards == 152 and game.veil_gems == 6 and game.completed and game.awakening.finished() and not game.boss_spawned)
+	assert(hero.character_xp == 1190 and hero.level == 6)
 	game._finish_bear_chapter()
 	assert(game.shards == 152 and game.veil_gems == 6)
 	await open_world()
 	assert(game.completed and game.shards == 152 and game.veil_gems == 6 and game.awakening.finished() and game.potions == 7)
 	assert(game.shrine.in_cell and game.awakening.gate.get_child(0).disabled)
+	assert(hero.character_xp == 1190 and hero.level == 6)
 	game.title_screen.find_child("Store",true,false).pressed.emit()
 	storefront = game.get_node("StoreScreen")
 	assert(game.world_data.bounty_reward)
@@ -244,7 +249,13 @@ func run() -> void:
 	legacy.world_data.health = 125
 	legacy.world_data.erase("lantern_awakening")
 	legacy.world_data.erase("bear_shards_paid")
-	assert(STORE.save_progress(legacy) == OK)
+	# This fixture represents a save made before the XP ledger and before the altar.
+	old_file.set_value("campaign", "version", 6)
+	for key in STORE.DEFAULTS:
+		old_file.set_value("campaign", key, legacy[key])
+	legacy.world_data.erase(game.CHARACTER_XP.KEY)
+	old_file.set_value("campaign", "world", legacy.world_data)
+	assert(old_file.save(STORE.PATH) == OK)
 	await open_world()
 	assert(game.shards == 11 and game._chapter_shard_reward() == 80)
 	assert(game.grove.stage() == 3 and not game._can_investigate_grove())
@@ -253,6 +264,7 @@ func run() -> void:
 	assert(game.awakening.active)
 	game.awakening.skip()
 	assert(game.shards == 91 and game.veil_gems == 6 and game.awakening.finished())
+	assert(hero.character_xp == 990 and hero.level == 5)
 	print("PASS Bear and finale award six gems total, duplicate guards, legacy migration, death/reload, Store cap, and cinematic Skip")
 	current_scene.queue_free()
 	await process_frame

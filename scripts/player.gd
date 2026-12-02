@@ -61,7 +61,11 @@ var _pinching:=false
 var _pinch_changed:=false
 var _look_rearm:=false
 var _camera_distance_target:=6.3
-var level := 1
+const PROGRESSION := preload("res://scripts/character_progression.gd")
+var character_xp := 0
+var level: int:
+	get:
+		return PROGRESSION.level_for(character_xp)
 var guarding := false
 var _parry_window := 0.0
 var _sound: AudioStreamPlayer

@@ -459,6 +459,7 @@ func _finish(skipped:bool):
 	actor_physics.clear()
 	game.world_data[FLAG]=true
 	passage_opened.emit()
+	game._queue_character_xp(game.CHARACTER_XP.AWAKENING)
 	active=false
 	var measured_save:=Time.get_ticks_usec()
 	var saved:bool=game._save_progress()

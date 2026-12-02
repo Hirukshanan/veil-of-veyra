@@ -1,6 +1,7 @@
 extends Control
 
 const CURRENCIES := preload("res://scripts/currency_display.gd")
+const PROGRESSION := preload("res://scripts/character_progression.gd")
 
 const TITLE = preload("res://assets/ui/fonts/Cinzel.ttf")
 const QUEST_ICON=preload("res://assets/ui/quest_scroll.svg")
@@ -229,6 +230,11 @@ func _draw() -> void:
 	_text(origin+Vector2(160*f,43*f),"%d / %d" % [hero.health,hero.max_health],13*f)
 	_bar(Rect2(origin+Vector2(92*f,53*f),Vector2(208*f,17*f)),hero.stamina/100.0,Color("16778c"))
 	_text(origin+Vector2(166*f,66*f),"%d / 100" % int(hero.stamina),12*f)
+	if scene.has_character_progression():
+		var track := Rect2(origin + Vector2(92, 74) * f, Vector2(208, 4) * f)
+		draw_rect(track, Color("403626"))
+		track.size.x *= PROGRESSION.level_fraction(hero.character_xp)
+		draw_rect(track, Color("caa562"))
 	_draw_quest(f)
 	var utilities: Dictionary=controller.rectangles(size)
 	var left:=origin.x+327*f+20
@@ -254,7 +260,7 @@ func _draw() -> void:
 			var offset := wrapf(rad_to_deg(atan2(target.x, -target.z)) - heading, -180.0, 180.0)
 			var marker_x := middle + clampf(offset / 180.0, -.455, .455) * compass_width
 			QUEST_MARKER.draw(self, Vector2(marker_x, 18 + 46 * f), marker, maxf(4.5, 6.5 * f), 0.0)
-	_draw_currency_reward(f)
+	_draw_rewards(f)
 	# Only this compact quick bar appears in gameplay; editing panels live elsewhere.
 	for i in range(3):
 		var center:=Vector2(size.x*0.5+(i-1)*66*f,size.y-48*f)
@@ -264,23 +270,37 @@ func _draw() -> void:
 	var potion_rect: Rect2=utilities.HealButton
 	_text(potion_rect.end-Vector2(8,3),"%d" % scene.potions,14*f,GOLD)
 
-func _draw_currency_reward(f: float) -> void:
-	if Time.get_ticks_msec() >= scene.reward_until:
-		return
+func _draw_rewards(f: float) -> void:
+	var now := Time.get_ticks_msec()
 	var rewards := []
-	if scene.reward_shards > 0:
-		rewards.append([CURRENCIES.SHARD, "+%d Tide Shards" % scene.reward_shards])
-	if scene.reward_gems > 0:
-		rewards.append([CURRENCIES.GEM, "+1 Veil Gem" if scene.reward_gems == 1 else "+%d Veil Gems" % scene.reward_gems])
-	var panel_rect := Rect2(Vector2(size.x * .5 - 105 * f, 65 * f), Vector2(210 * f, (12 + 28 * rewards.size()) * f))
+	if now < scene.reward_until:
+		if scene.reward_shards > 0:
+			rewards.append([CURRENCIES.SHARD, "+%d Tide Shards" % scene.reward_shards])
+		if scene.reward_gems > 0:
+			rewards.append([CURRENCIES.GEM, "+1 Veil Gem" if scene.reward_gems == 1 else "+%d Veil Gems" % scene.reward_gems])
+	if now < scene.xp_notice_until:
+		var xp_line := "+%d XP" % scene.xp_gain
+		if scene.xp_level_up:
+			xp_line += " · Level %d reached" % scene.player.level
+		rewards.append([null, xp_line])
+	if rewards.is_empty():
+		return
+	var width := 210.0 * f
+	var pixels := maxi(11, int(17 * f))
+	for reward in rewards:
+		var text_width := ThemeDB.fallback_font.get_string_size(reward[1], HORIZONTAL_ALIGNMENT_LEFT, -1, pixels).x
+		width = maxf(width, text_width + (56.0 if reward[0] else 24.0) * f)
+	var panel_rect := Rect2(Vector2((size.x - width) * .5, 65 * f), Vector2(width, (12 + 28 * rewards.size()) * f))
 	_panel(panel_rect)
 	var at := panel_rect.position + Vector2(12, 6) * f
 	for reward in rewards:
 		var icon: Texture2D = reward[0]
-		var scale_factor := 23.0 * f / maxf(icon.get_width(), icon.get_height())
-		var icon_size := icon.get_size() * scale_factor
-		draw_texture_rect(icon, Rect2(at + Vector2((23.0 * f - icon_size.x) * .5, 0), icon_size), false)
-		_text(at + Vector2(32, 19) * f, reward[1], 17 * f)
+		if icon:
+			var scale_factor := 23.0 * f / maxf(icon.get_width(), icon.get_height())
+			var icon_size := icon.get_size() * scale_factor
+			draw_texture_rect(icon, Rect2(at + Vector2((23.0 * f - icon_size.x) * .5, 0), icon_size), false)
+		var text_x := 32 if icon else 0
+		_text(at + Vector2(text_x, 19) * f, reward[1], 17 * f, INK if icon else GOLD)
 		at.y += 28 * f
 
 func map_overlay(canvas: Control) -> void:

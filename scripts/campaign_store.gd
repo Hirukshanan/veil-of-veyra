@@ -1,11 +1,12 @@
 extends RefCounted
 
 const TERRAIN = preload("res://scripts/island_terrain.gd")
+const PROGRESSION := preload("res://scripts/character_progression.gd")
 
 const PATH := "user://campaign.cfg"
 const BACKUP := PATH + ".bak"
 const TEMP := PATH + ".tmp"
-const VERSION := 6
+const VERSION := 7
 const OWNED_EQUIPMENT := "owned_equipment"
 const EMBERSTEEL := 1
 const THORNWARD := 2
@@ -15,13 +16,13 @@ const DEFAULTS := {"shards": 0, "veil_gems": 0, "blade_level": 0, "armor_level":
 const MAXIMUMS := {"shards": 999999, "veil_gems": 999999, "blade_level": 4, "armor_level": 4}
 
 static func fresh_world() -> Dictionary:
-	return {"cleared": [], "herbs": [], "lantern": false, "position": Vector3(0,0,27), "health": 100, "potions": 3, "accepted": false, "reported": false, "bounty_reward": false, "grove_reward": false, "seal_fragments": [], OWNED_EQUIPMENT: 0}
+	return {"cleared": [], "herbs": [], "lantern": false, "position": Vector3(0,0,27), "health": 100, "potions": 3, "accepted": false, "reported": false, "bounty_reward": false, "grove_reward": false, "seal_fragments": [], OWNED_EQUIPMENT: 0, PROGRESSION.KEY: PROGRESSION.empty()}
 
 static func valid_world(world: Variant, completed: bool, armor: int) -> bool:
 	if not world is Dictionary:
 		return false
 	for key in fresh_world():
-		if not world.has(key):
+		if key != PROGRESSION.KEY and not world.has(key):
 			return false
 	for key in ["cleared", "herbs", "seal_fragments"]:
 		var limit: int = {"cleared":6,"herbs":13,"seal_fragments":3}[key]
@@ -108,7 +109,7 @@ static func read_file(path: String) -> Dictionary:
 	if error != OK:
 		return {"error": error}
 	var version: Variant = config.get_value("campaign", "version", 1)
-	if not version is int or version not in [1, 2, 3, 4, 5, VERSION]:
+	if not version is int or version < 1 or version > VERSION:
 		return {"error": ERR_INVALID_DATA}
 	var data := {}
 	for key in DEFAULTS:
@@ -141,6 +142,10 @@ static func read_file(path: String) -> Dictionary:
 	if version < 6 and data.world_data is Dictionary:
 		data.world_data[OWNED_EQUIPMENT] = legacy_ownership(data)
 	if not valid_world(data.world_data, data.completed, data.armor_level):
+		return {"error": ERR_INVALID_DATA}
+	if version < VERSION:
+		data.world_data[PROGRESSION.KEY] = PROGRESSION.migrate(data.world_data, version, data.completed)
+	elif not PROGRESSION.valid(data.world_data):
 		return {"error": ERR_INVALID_DATA}
 	data.world_data.erase("relics")
 	data.world_data.erase("relic_reward")
