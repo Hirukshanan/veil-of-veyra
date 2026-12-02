@@ -191,8 +191,9 @@ func run() -> void:
 		place(hero.position,0)
 		await cross(73.0,-1.0,false,true)
 		await press_against_parapets()
-		print("PASS physical edge blocking, touch after recovery, near/far fall recovery, safe saved position, no respawn loop, legacy fallen save and Dragon-eye progression")
 	print("CAPTURE_END ", Engine.get_process_frames())
-	current_scene.queue_free()
-	await process_frame
+	await preload("res://tests/fixture_teardown.gd").free_scene_and_drain_audio(self, current_scene)
+	assert(Node.get_orphan_node_ids().is_empty(), "Bridge scene left orphan nodes after teardown")
+	if not baseline:
+		print("PASS physical edge blocking, touch after recovery, near/far fall recovery, safe saved position, no respawn loop, legacy fallen save and Dragon-eye progression")
 	quit()

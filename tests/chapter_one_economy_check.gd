@@ -273,10 +273,7 @@ func run() -> void:
 	game.awakening.skip()
 	assert(game.shards == 91 and game.veil_gems == 6 and game.awakening.finished())
 	assert(hero.character_xp == 990 and hero.level == 5)
-	print("PASS Bear and finale award six gems total, duplicate guards, legacy migration, death/reload, Store cap, and cinematic Skip")
-	current_scene.queue_free()
-	await process_frame
-	for i in 12:
-		await process_frame
+	await preload("res://tests/fixture_teardown.gd").free_scene_and_drain_audio(self, current_scene)
 	assert(Node.get_orphan_node_ids().is_empty(), "Active scene left orphan nodes after teardown")
+	print("PASS Bear and finale award six gems total, duplicate guards, legacy migration, death/reload, Store cap, and cinematic Skip")
 	quit()
