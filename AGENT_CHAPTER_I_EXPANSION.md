@@ -24,10 +24,10 @@ Read project.godot, export_presets.cfg, README.md, RELEASE_STATUS.md, VALIDATION
 - 7.1: Moderate/High modes and menu rendering optimization implemented; sustained Android frame pacing, heating and battery verification pending.
 - 7.2.1: contextual tutorial and Field Guide implemented; mobile-only text correction applied.
 - 7.2.2: single-hit resolution, obstruction checks, input recovery and Dire Warg refinement implemented. Manual combat balance pending.
-- 7.2.3: economy audit completed. Fresh Chapter I verified budget: 188 required-route Tide Shards, 228 including optional rewards, 6 Veil Gems. Crimson Warden costs 2 Gems. Existing equipment, potion prices and shared upgrades remain approved.
+- 7.2.3: economy audit completed. Fresh Chapter I verified budget: 172 mandatory Tide Shards, 188 when counting all four ordinary wolves, and 228 with all optional rewards. Six Veil Gems are available. The earlier 188 route figure includes the optional wolf payouts. Crimson Warden costs 2 Gems. Existing equipment, potion prices and shared upgrades remain approved.
 - Current player.gd declares level = 1; premium_hud.gd displays hero.level. The inspected campaign save defaults have no character XP field. Audit all references before replacing this placeholder with real progression.
 - Current Android debug preset has internet permission disabled and Gradle disabled. This is not a production online configuration.
-- Known review items: Store potion count wording and Buy state when carried count >= 5 (verify actual button behavior; distinguish store purchase cap from inventory capacity), legacy Boar charge-only fixture expectation, accelerated Bear and settings ObjectDB shutdown warnings. Keep cleanup separate; investigate sooner if actual runtime defects block a phase.
+- Known review items: Store potion count wording and Buy state when carried count >= 5 (verify actual button behavior; distinguish store purchase cap from inventory capacity), legacy Boar charge-only fixture expectation and production resource lifecycle review. The settings, startup and Bear test audio teardown follow-up is recorded in Section 6A. Keep cleanup separate; investigate sooner if actual runtime defects block a phase.
 - Existing local saves and local uncommitted changes may differ from GitHub. Inspect before editing. Recent desktop tests are not independent physical-device acceptance.
 
 ## 3. Narrative canon and proposed expansion
@@ -71,11 +71,11 @@ Aim for roughly 20–25 meaningful main quests, 10–15 side quests, 6–8 inves
 Introduce a compact data-driven quest/evidence catalog with stable IDs and validated dependencies. Prefer narrowly scoped components over growing campaign.gd or adding another unnecessary inheritance chain. Keep runtime integration through the normal scene. Centralize unlock/reward state and reuse existing interaction, journal, tracking, minimap and save facilities. Do not build a parallel campaign.
 
 - Journal: main, side, completed and investigation/case views; evidence details, discovered contradictions, relevant clue links, optional hints and tracking. Undiscovered secrets should not be automatically revealed.
-- Quest states: unavailable, available, active, completed; track objectives separately. Multi-path prerequisites and independent guardian cases supported; only necessary gates block story. Show completion/reward feedback and retain completed case history.
-- Treasure chests: Common (supplies), Rare (hidden/guarded), Ancient (puzzle/lore), Guardian (major victory). Original lightweight assets, opening animation/audio, contextual Interact, fixed or predetermined free loot. Keys, evidence and story items guaranteed. No paid random rewards.
-- Persist chest IDs and opened state; award contents atomically with the completion flag. Failed save restores prior state; reload/death cannot duplicate loot. Handle full potion inventory without losing mandatory items or silently discarding valuable rewards. Preview reward capacity or defer collection safely.
+- Track activation prerequisites separately from completion conditions. Bank accessible evidence, fixed keys, sockets and early defeats. All six guardian orders work. Q05 activates Q06, and the visible rack key opens H01 to produce E10. Q14 activates Q15, C06 enables P02, and its committed solution completes Q15. Q16 restores the Lantern through a separate use of the existing beacon after Q15 and all three seated fragments. Existing lit and completed saves retain access.
+- The design reserves 20 fixed Common, Rare, Ancient and Guardian caches with supplies, reallocated Shards, selected permanent collection items and story records. Mandatory keys and evidence are guaranteed independently of optional claims or pouch capacity. No paid random rewards.
+- Persist chest openings separately from optional loot claims. Claim a transferred reward through the chest or the existing reward notification and Journal with a shared stable ID. Preserve the trigger and full entitlement. A failed save rolls back state and reward together. Full pouch capacity defers the optional potion while leaving evidence readable.
 - Environmental puzzle mechanisms should use prior evidence, support retry and clear touch feedback; no permanent lockouts or timed dexterity gates for essential clues.
-- Budget additional Shards, Gems, gear, potions and XP together. Existing 228/6 budget is the approved baseline, not a new expansion cap. Reallocate existing rewards rather than silently duplicating them; seek approval before increasing currency totals, changing upgrade costs or introducing materials/new equipment tiers.
+- Shift 27 Shards across five existing reward events to alternate cache handoffs and let two Common caches share their plant pickup claims. Preserve 172 Shards and 6 Gems on the required route, 188 Shards with the four ordinary wolves, and 228 Shards and 6 Gems across all existing awards. Keep all prices, upgrades, gem rewards, paid legacy claims and the legacy combined Bear/finale entitlement. Any future net addition requires approval.
 
 ## 5. Aru XP and character levels (new owner requirement)
 
@@ -83,7 +83,7 @@ Aru must actually gain experience and level up. Character level is distinct from
 
 ### Proposed progression model for review
 
-Use cumulative nonnegative integer XP as the source of truth. Derive level from a versioned threshold table rather than saving conflicting independent values. Fresh journeys start at level 1 / 0 XP. Proposed Chapter I target: level 7–8 along a normal main route, level 9–10 for completionists; do not hard-cap or discard earned XP without an approved cross-chapter design. A candidate curve for simulation only:
+Use cumulative nonnegative integer XP as the source of truth. Derive level from the versioned thresholds below. Fresh journeys start at level 1 and 0 XP. Expanded Chapter I targets are level 8 on the main route (1,955 XP) and level 10 for full completion (2,700 XP). Keep earned XP for future chapters.
 
 | Character level | Cumulative XP |
 | --- | ---: |
@@ -98,12 +98,12 @@ Use cumulative nonnegative integer XP as the source of truth. Derive level from 
 | 9 | 2200 |
 | 10 | 2700 |
 
-Candidate first-clear XP weights: ordinary wolves 15–25 each, guardian 100–150, Cursed Bear 250–350, case/major deduction 50–100, meaningful main quest 40–100, optional side quest 50–100, significant discovery/puzzle 15–40, finale 150–250. Simulate the exact quest graph and avoid awarding multiple full XP rewards for one underlying event. Adjust numbers to the target route; do not treat these ranges as approved constants. Design XP carryover and later levels before finalizing the table.
+Phase B uses only the existing-event allowlist in the progression design. Three guardian wins award 130 XP each, Northern Lantern 55, Grove clear 65, Bear 300 and Awakening completion 175. Four fixed ordinary wolves award 20 each, paid Western Watch 70 and paid Moonleaf 55. A fresh route can earn 985 XP at level 5, or 1,190 XP at level 6 with all current options. Reserve other quest IDs until their actual content is implemented.
 
 - Reward investigation, puzzles and quest completion as meaningfully as combat. No XP for repeated failed deductions, opening menus, button spam or reloading defeated enemies. Ordinary fixed spawns and one-time quest/discovery rewards use stable source IDs.
 - Show the actual level in existing HUD plus a restrained XP progress indicator/level-up notification; show current XP and next threshold in a suitable existing menu. No new clutter, keyboard hints or mandatory modal dialogs in combat. Respect custom HUD, safe area and left-handed settings.
-- Level-ups should be meaningful; propose modest growth or earned progression perks and model combat before implementation. Preserve current base attack/HP, armor and weapon tracks until a separate stat-budget review. Avoid multiplicative damage escalation, inflated boss HP, full-heal exploits, automatic difficulty scaling or paid XP boosts. Explicitly document how any new stat gain combines with equipment and Crimson Warden (cosmetic only).
-- Plan versioned migration of save schema 6 (verify current schema). Credit existing journeys deterministically from already recorded kills/quests/rewards; never infer earned XP from current currency balances. Old completed journeys stay complete and must not be forced to replay the expanded story. For newly added mandatory evidence, propose sensible historical completion/migration or optional revisit; never invent rewards without an approved migration rule.
+- Phase B changes level and XP presentation alone. Preserve base combat stats, all current abilities and equipment rules. Evidence pinning, a guard follow-up, out-of-combat stamina recovery and a mastery choice are candidates for a separate approval and balance pass.
+- Plan versioned migration from schemas 1–6. Use explicitly stored milestones and reward proof before normalization can synthesize fields. Preserve balance, ownership, historical access and completion. An ambiguous legacy index 2 never grants Warg XP on its own. The progression design includes deterministic partial and completed fixtures, including v1 completion-only saves.
 - Persist awarded XP source IDs and XP with the related quest/kill/chest state in one transaction. Preserve backup recovery, async autosave serialization, failed-save behavior and old currencies/gear. Reject invalid types, negative/overflowing XP, duplicate awards and contradictory state. Test thresholds, multi-level gains, reload, death, old saves, completed saves, rollback and HUD synchronization.
 - Before tuning, compare starter, balanced and upgrade-first routes against Warg, Fox, Boar and Bear using real combat and scripted metrics. Keep investigation-only XP meaningful. Approval of this roadmap does not approve exact stats or XP values.
 
@@ -122,9 +122,16 @@ The offline game is the product; use the optional **Warden Archives** as a narra
 
 Set up the quality gate before expanding the story or introducing XP, quests, loot or save migrations. The repository is an Android-only Godot project. Use GitHub Actions as the initial automation platform; Jenkins, Docker and Terraform are not prerequisites. Terraform may be evaluated when the optional online backend needs infrastructure. Do not add a paid cloud service or change runner billing without owner approval.
 
+### Verified outcome and outstanding limits
+
+- The owner confirmed **Chapter I CI passed on GitHub at commit cbb842d** on 2026-12-02. This is the hosted procedural-wolf fallback regression lane. A separate local clean-checkout verification of the teardown correction confirmed 341 LFS SHA-256 matches, Godot 4.7.2 import, and 12 of 12 regressions in 297 seconds with no ObjectDB or resource-in-use shutdown diagnostics. Hosted job metadata for the green run was unavailable through the accessible endpoint during the Phase A review. See the [CI runbook](docs/CI.md) for scope and reproduction.
+- Local P0 Android export produced a 185,754,975-byte ARM64 debug APK for v0.13.4 build 41 using the actual preset. Archive, manifest and disposable signing were verified. Hosted manual APK dispatch, hosted artifact delivery, owner-compatible signing and physical Android acceptance are outstanding. The disposable CI certificate cannot update the owner's existing install. The approved local signing route remains available.
+- Intended Dire Wolf Lite art uses the owner's licensed local asset. Hosted CI exercises the procedural fallback. The authorized private Windows build runner and local license-compliant asset provisioning are pending. The standalone GLB stays out of Git, LFS, logs and CI artifacts. Existing extracted textures remain a separate licensing review before additional source redistribution.
+- The teardown correction drains stopped audio in affected test fixtures and removes the old Bear resource error exception. Production lifecycle and orphan checks, including historical buried-temple reports, remain within the separately scoped cleanup review. The legacy Boar charge-only fixture mismatch remains outside the curated gate. The green headless run does not establish phone frame pacing, temperature, battery endurance or licensed-art acceptance.
+
 ### Baseline to inspect
 
-- Current repository configuration at roadmap update: project v0.13.4, Android build 41, Godot 4.7.2 standard edition, GL Compatibility, ARM64 debug preset, Git LFS. Verify actual local values and available trusted toolchain distributions before pinning versions. No existing GitHub Actions workflows, Jenkinsfile or Terraform configuration were found on main.
+- Current repository configuration at roadmap update: project v0.13.4, Android build 41, Godot 4.7.2 standard edition, GL Compatibility, ARM64 debug preset, Git LFS. Verify actual local values and available trusted toolchain distributions before pinning versions. This was the pre-P0 toolchain baseline. The two GitHub Actions workflows are now in main.
 - Normal entry point: scenes/chapter_one.tscn. Read VALIDATION.md, ANDROID_SETUP.md, export_presets.cfg, .gitattributes, .gitignore, the current test scripts and existing build helpers. Audit current test prerequisites, expected PASS markers, timing/fixed-FPS requirements and known fixture warnings.
 - Dire Wolf Lite standalone GLB is intentionally excluded from Git for licensing reasons. Never commit, mirror publicly, or include this standalone asset in CI logs/caches/artifacts. Establish a license-compliant provisioning method (e.g. authorized private runner/local installation); obtain approval if external storage or credentials are needed. If CI cannot provision it, explicitly label a fallback-only smoke test and block full intended-art acceptance/export rather than claiming full coverage. Check LFS objects, not merely pointer files.
 
@@ -154,9 +161,9 @@ Run exactly one authorized phase at a time; stop at its review gate. Do not auto
 
 | Phase | Deliverable and acceptance gate | State |
 | --- | --- | --- |
-| 7.2.4-P0 | CI/CD foundation: GitHub Actions validation on relevant changes, isolated regression checks, manual Android APK build and artifact verification; owner review before story expansion. | NEXT |
-| 7.2.4-A | Narrative and investigation design bible: inspect actual route, write all quest/case sheets, evidence matrix, dependency graph, map placement, chronological truth, ending, XP/economy proposal, legacy migration and mobile content budget. Documentation only; owner reviews story and scope. | Planned |
-| 7.2.4-B | XP/level foundation: implement approved curve and source ledger, save migration, mobile HUD feedback; no unapproved stat or economy changes. Tests and APK review. | Planned |
+| 7.2.4-P0 | CI/CD foundation: GitHub Actions validation on relevant changes, isolated regression checks, manual Android APK build and artifact verification. | Hosted regression green and owner authorized Phase A. Hosted APK validation pending. |
+| 7.2.4-A | Final story and investigation design, 24 main beats, ten side quests, treasure redistribution, XP and deterministic save migration. Documentation only. | Refined design awaiting final owner approval. |
+| 7.2.4-B | Implement the approved XP curve, existing-event allowlist, isolated migration tests and mobile HUD feedback. Preserve stats, gameplay, economy and reserved future IDs. | Planned pending owner approval. |
 | 7.2.4-C | Persistent quest/evidence/deduction foundation with one integrated vertical slice (Silent Bell); validate mobile UI, retry, early actions and save compatibility. | Planned |
 | 7.2.4-D | Treasure chest system with one approved chest asset and one integrated cache; safe rewards, visual approval, save/reload, mobile profiling; expand variants only after review. | Planned |
 | 7.2.4-E | Evidence-based environmental puzzle and secret discovery vertical slice; mobile interaction and fallback; preserve routes and collisions. | Planned |
@@ -187,8 +194,9 @@ Do not conflate design approval, implementation, automated tests, physical accep
 
 ## 9. Immediate handoff
 
-Start **Phase 7.2.4-P0 only** when the owner authorizes it. Implement the CI/CD foundation in Section 6A, validate locally, document any hosted-run or signing blockers, and stop for review. Do not begin narrative design, XP or gameplay changes during this infrastructure phase.
+Phase 7.2.4-A is the documentation-only expansion review:
 
-After the owner approves P0, Phase 7.2.4-A will produce the complete expanded narrative/design specification using the actual island and quest dependencies, including an XP and loot budget proposal. Reconcile the new mystery with the existing opening, guardian fragments, shrine, Grove, Bear and cinematic. Do not modify runtime scripts, generate new character assets, enable internet, add monetization, rebalance existing combat, or begin Phase B before the owner reviews the design.
+- [Chapter I story, quests and investigation cases](docs/PHASE_7_2_4_A_STORY.md)
+- [XP, rewards, side content, puzzles, performance and save design](docs/PHASE_7_2_4_A_PROGRESSION.md)
 
-Suggested agent instruction: "Read AGENTS.md and AGENT_CHAPTER_I_EXPANSION.md. Inspect the current project and execute only Phase 7.2.4-P0. Stop for owner review."
+The seven-act direction, investigation structure, 24 main beats, ten side quests and cumulative thresholds were accepted for further design. The refinements above and in both design documents are ready for final owner approval. Phase B requires separate authorization and uses existing events only. The hosted CI baseline and pending Android dispatch, licensed-art provisioning, signing, physical verification and production cleanup remain recorded in Section 6A.
