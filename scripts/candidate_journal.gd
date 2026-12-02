@@ -2,6 +2,8 @@ extends Control
 
 const Q = preload("res://scripts/chapter_one_quests.gd")
 const PROGRESSION := preload("res://scripts/character_progression.gd")
+const INVESTIGATION := preload("res://scripts/chapter_investigation.gd")
+const CASE_PANEL := preload("res://scripts/chapter_case_panel.gd")
 const PAPER = preload("res://assets/ui/quest_parchment.jpg")
 const TITLE = preload("res://assets/ui/fonts/Cinzel.ttf")
 const BODY = preload("res://assets/ui/fonts/CrimsonText-Regular.ttf")
@@ -9,6 +11,7 @@ const INK = Color("3b281b")
 const LINE = Color("946b3c")
 var game
 var section := "Main"
+var case_id := INVESTIGATION.CASE
 var selected := "main"
 var page: VBoxContainer
 var sheet: Control
@@ -24,6 +27,8 @@ var unroll := 0.0
 var last_layout_size := Vector2.ZERO
 
 static func entry(g, id: String) -> Dictionary:
+	if INVESTIGATION.QUESTS.has(id):
+		return investigation_entry(g.investigation.state(), id)
 	if id=="awakening":
 		return g.awakening_quest()
 	if g.has_method("guardian_journal"):
@@ -44,6 +49,17 @@ static func entry(g, id: String) -> Dictionary:
 		description += "\n\n" + finding
 	var progress: String = intro.get("progress", "Seal %d/3   ·   Camps %d/5" % [s.seals,5-s.camps])
 	return row(intro.get("title", goal.title),description,progress,s.seals+5-s.camps+int(s.lantern)+int(s.completed),10,goal.reward,intro.get("next", goal.next),s.completed)
+
+static func investigation_entry(state: Dictionary, id: String) -> Dictionary:
+	var quest: Dictionary = INVESTIGATION.QUESTS[id]
+	var done: bool = id in state.completed
+	var count := 0
+	for clue in quest.evidence:
+		count += int(clue in state.observed)
+	var next := "Inspect the ash stone near the beach." if id == INVESTIGATION.SHORE else "Search the bell post and compare the observations in Cases."
+	if done:
+		next = "Search the bell post just inland." if id == INVESTIGATION.SHORE else "Follow the ash inland toward Tideseal Ruins."
+	return row(quest.title, next, "Observations", count, quest.evidence.size(), "%d XP" % PROGRESSION.XP[quest.reward], next, done)
 
 static func row(title,description,objective,value,total,reward,next,done) -> Dictionary:
 	return {"title":title,"description":description,"objective":objective,"value":value,"total":total,"reward":reward,"next":next,"done":done}
@@ -94,6 +110,7 @@ func _ready():
 	page = VBoxContainer.new()
 	reveal.add_child(page)
 	page.add_theme_constant_override("separation",9)
+	page.minimum_size_changed.connect(_fit_page, Object.CONNECT_DEFERRED)
 	resized.connect(_layout)
 	render()
 	_layout()
@@ -127,6 +144,9 @@ func _layout():
 		# Width changes update wrapping and touch typography without moving gameplay.
 		page.add_theme_constant_override("separation",7 if size.y<500 else 9)
 
+func _fit_page() -> void:
+	_set_unroll(unroll)
+
 func _set_unroll(value:float):
 	unroll = value
 	var roller_height := clampf(sheet.size.y*.115,35,82)
@@ -141,6 +161,8 @@ func _set_unroll(value:float):
 	lower_roller.size = Vector2(sheet.size.x,roller_height)
 	var inset := sheet.size.x*.125
 	var content_top := roller_height*1.25+8
+	if section == "Cases" and size.y <= 580:
+		content_top = roller_height*.95+4
 	var content_height := maxf(1,sheet.size.y-2*content_top)
 	var visible_height := content_height*value
 	reveal.position = Vector2(inset,(sheet.size.y-visible_height)*.5)
@@ -208,8 +230,11 @@ func choose(group:String,id:String):
 	if closing:
 		return
 	section = group
+	if group == "Cases" and game.has_method("guide_event"):
+		game.guide_event("cases_open")
 	selected = id
 	render()
+	_set_unroll(unroll)
 
 func render():
 	if content_motion and content_motion.is_valid():
@@ -231,9 +256,25 @@ func render():
 	var tabs := HBoxContainer.new()
 	tabs.add_theme_constant_override("separation",6)
 	page.add_child(tabs)
-	for group in ["Main","Side","Completed"]:
-		button(tabs,group,choose.bind(group,""),section==group)
+	var investigation = game.investigation
+	var groups := ["Main", "Side", "Completed"]
+	if is_instance_valid(investigation):
+		groups.append("Cases")
+	for group in groups:
+		var tab := button(tabs, group, choose.bind(group, ""), section == group)
+		tab.name = "Journal" + group
+		tab.custom_minimum_size.x = 96 if compact else 112
+		tab.size_flags_horizontal = SIZE_EXPAND_FILL
 	page.add_child(Ornament.new())
+	if section == "Cases" and is_instance_valid(investigation):
+		var panel := CASE_PANEL.new()
+		panel.name = "OpeningCase"
+		panel.journal = self
+		panel.investigation = investigation
+		panel.case_id = case_id
+		panel.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		page.add_child(panel)
+		return
 	var spread := HBoxContainer.new()
 	spread.add_theme_constant_override("separation",16)
 	page.add_child(spread)
@@ -250,9 +291,15 @@ func render():
 	var ids:Array = []
 	var guardian_ids: Array = game.guardian_journal_ids() if game.has_method("guardian_journal_ids") else []
 	var quest_ids := ["main"] + guardian_ids + ["awakening", "watch", "grove"]
+	if is_instance_valid(investigation):
+		var opening_ids := []
+		for id in INVESTIGATION.QUESTS:
+			if INVESTIGATION.active(investigation.state(), id):
+				opening_ids.append(id)
+		quest_ids = opening_ids + quest_ids
 	for id in quest_ids:
 		var quest := entry(game,id)
-		if section==("Completed" if quest.done else "Main" if id in ["main","awakening"] or id in guardian_ids else "Side"):
+		if section==("Completed" if quest.done else "Main" if id in ["main","awakening"] or id in guardian_ids or INVESTIGATION.QUESTS.has(id) else "Side"):
 			ids.append(id)
 	if selected not in ids:
 		selected = "" if ids.is_empty() else ids[0]
@@ -319,7 +366,9 @@ func render():
 	icon.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
 	icon.self_modulate = Color("6d4b26")
 	rewards.add_child(icon)
-	if selected not in ["main","awakening"]:
+	if INVESTIGATION.QUESTS.has(selected):
+		icon.hide()
+	elif selected not in ["main","awakening"]:
 		rewards.add_child(Shard.new())
 		if selected!="grove":
 			icon.hide()
@@ -334,8 +383,10 @@ func render():
 			button(actions,"Accept bounty",game._accept_scroll_quest)
 		elif game.keeper.remaining()==0:
 			button(actions,"Report bounty",game._complete_scroll_quest)
-	if not quest.done and not quest.get("locked", false):
-		button(actions,"Tracked" if game.tracked_quest==selected else "Track quest",track,game.tracked_quest==selected)
+	if INVESTIGATION.QUESTS.has(selected):
+		button(actions, "Open case notes", choose.bind("Cases", ""))
+	elif not quest.done and not quest.get("locked", false):
+		button(actions,"Tracked" if game.tracked_quest==selected else "Track quest",track,game.tracked_quest==selected).name = "TrackQuest"
 	detail.modulate.a = .7
 	content_motion = create_tween()
 	content_motion.tween_property(detail,"modulate:a",1,.1)

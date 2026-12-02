@@ -9,3 +9,4 @@ script = ExtResource("2")
 polish_model = ExtResource("3")
 connected_awakening = true
 dragon_cavern = true
+enable_opening_investigation = true

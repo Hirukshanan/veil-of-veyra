@@ -121,7 +121,7 @@ func check_ledger() -> void:
 	var data := fresh()
 	data.world_data.cleared = [0, 5]
 	var ledger: Dictionary = data.world_data[XP.KEY]
-	for id in [XP.WOLVES[0], XP.WOLVES[0], "ch1.q01", "ch1.q24", "ch1.s01", "ch1.wolf.5"]:
+	for id in [XP.WOLVES[0], XP.WOLVES[0], "ch1.q03", "ch1.q24", "ch1.s01", "ch1.wolf.5"]:
 		XP.add_claim(ledger, id)
 	assert(ledger.xp == 20 and ledger.claims == [XP.WOLVES[0]])
 	assert(STORE.save_progress(data) == OK)
@@ -242,7 +242,16 @@ func check_gameplay() -> void:
 	await open_game()
 	assert(game.player.health > 0 and game.player.character_xp == 985 and game.player.level == 5)
 	assert(game.awakening.finished() and game.xp_notice_until == 0 and game._pending_xp.is_empty())
-	print("PASS XP gameplay: 985 XP main route, duplicate defeat and Skip, failed writes, serialized retry, unchanged stats and reload")
+	game.continue_button.pressed.emit()
+	var opening_data = game.investigation.DATA
+	for id in opening_data.EVIDENCE:
+		game.player.global_position = game.investigation.targets[id]
+		game._interact_world()
+	game._show_journal()
+	assert(game.investigation.compare("cut", opening_data.CASES[opening_data.CASE].evidence).is_empty())
+	assert(game.player.character_xp == 1105 and game.player.level == 6)
+	assert(STORE.load_progress().data.world_data[XP.KEY].xp == 1105)
+	print("PASS XP gameplay: 985 XP baseline and 1,105 XP with the opening, duplicate defeat and Skip, failed writes, serialized retry, unchanged stats and reload")
 
 func run() -> void:
 	assert(OS.get_environment("VEYRA_TEST") == "1")

@@ -157,6 +157,16 @@ func _tutorial_options() -> void:
 			status.text = "Tutorial guidance skipped." if tutorial.skip() else "Could not save. Your previous tutorial progress is safe."
 			select_tab("Controls"))
 		guide.add_child(skip_button)
+	if scene.has_method("replay_guidance") and is_instance_valid(scene.feature_guide):
+		var replay := _card("Replay guided steps")
+		for group in ["core", "investigation", "store", "armory"]:
+			replay.add_child(_button(group.capitalize(), _replay_guidance.bind(group)))
+		replay.add_child(_button("Hide feature guidance", func():
+			status.text = "Feature guidance hidden." if scene.feature_guide.skip() else "Could not save guidance settings."
+		))
+
+func _replay_guidance(group: String) -> void:
+	status.text = "Guidance is ready to replay when you next use this feature." if scene.replay_guidance(group) else "Could not save guidance settings."
 
 func _customize():
 	var owner_scene=scene;var destination:Callable=back

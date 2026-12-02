@@ -2,6 +2,9 @@ extends "res://scripts/island_title.gd"
 
 const FOX_ENCOUNTER := preload("res://scenes/enemies/demon_fox_combat.tscn")
 const CHAPTER_OPENING := preload("res://scripts/chapter_opening.gd")
+const OPENING_INVESTIGATION := preload("res://scripts/opening_investigation.gd")
+@export var enable_opening_investigation := false
+var investigation: OPENING_INVESTIGATION
 const CHAPTER_GUARDIANS := preload("res://scripts/chapter_guardians.gd")
 
 const BEAR_SCENE := "res://scenes/enemies/cursed_bear_boss.tscn"
@@ -78,6 +81,10 @@ func _ready() -> void:
 	opening.name = "ChapterOpening"
 	opening.game = self
 	add_child(opening)
+	if enable_opening_investigation:
+		investigation = OPENING_INVESTIGATION.new()
+		investigation.game = self
+		add_child(investigation)
 	var roots := preload("res://scripts/ancient_grove_roots.gd").new()
 	roots.name = "AncientGroveRoots"
 	roots.position = landscape.ground_point(CHAPTER_GUARDIANS.GROVE_CENTER)
@@ -400,6 +407,10 @@ func tracked_hint(base:Dictionary) -> Dictionary:
 		return base
 	if base.title == "MOONLEAF GROVE" and tracked_quest in ["", "main", "grove"]:
 		return base
+	if is_instance_valid(investigation):
+		var guidance := investigation.guidance()
+		if not guidance.is_empty():
+			return guidance
 	if placement_ready:
 		var target: Dictionary = guardians.hud(tracked_quest)
 		if not target.is_empty():
@@ -456,7 +467,14 @@ func guardian_journal_ids() -> Array[String]:
 	return guardians.ids() if placement_ready else []
 
 func guardian_map_markers() -> Array[Dictionary]:
-	return guardians.markers() if placement_ready else []
+	var markers: Array[Dictionary] = []
+	if placement_ready:
+		markers = guardians.markers()
+	if is_instance_valid(investigation):
+		var marker := investigation.marker()
+		if not marker.is_empty():
+			markers.append(marker)
+	return markers
 
 func hide_enemy_map_dot(enemy: Node) -> bool:
 	for guardian in CHAPTER_GUARDIANS.GUARDIANS:
@@ -465,7 +483,7 @@ func hide_enemy_map_dot(enemy: Node) -> bool:
 	return false
 
 func show_ruins_map_marker() -> bool:
-	return placement_ready and not guardians.revealed()
+	return placement_ready and not guardians.revealed() and (not is_instance_valid(investigation) or not investigation.guiding())
 
 func _redraw_tracking() -> void:
 	if is_instance_valid(mobile_hud) and is_instance_valid(mobile_hud.chrome):
@@ -501,6 +519,11 @@ func _update_objective() -> void:
 		interact_button.disabled = false
 		interact_button.icon = preload("res://assets/ui/controls/collect.svg")
 		interact_button.accessibility_name = "Investigate broken seal"
+	elif is_instance_valid(investigation) and not investigation.nearby().is_empty():
+		interact_button.visible = true
+		interact_button.disabled = false
+		interact_button.icon = preload("res://assets/ui/controls/collect.svg")
+		interact_button.accessibility_name = OPENING_INVESTIGATION.DATA.EVIDENCE[investigation.nearby()].prompt
 	elif _can_inspect_camp():
 		interact_button.visible = true
 		interact_button.disabled = false
@@ -531,6 +554,13 @@ func _interact_world() -> void:
 		_update_objective()
 		_redraw_tracking()
 		return
+	if is_instance_valid(investigation):
+		var clue := investigation.nearby()
+		if not clue.is_empty():
+			investigation.observe(clue)
+			_update_objective()
+			_redraw_tracking()
+			return
 	if _can_inspect_camp():
 		opening.inspect_camp()
 		_update_objective()

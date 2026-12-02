@@ -115,7 +115,9 @@ if (!$ImportOnly) {
         @('chapter_armory_upgrade_validation', 60, 'PASS immediate retry, feedback ownership'),
         @('save_check', 60, 'PASS: legacy migration, world validation'),
         @('autosave_check', 60, 'PASS: 180ms disk latency'),
-        @('character_progression_check', 60, 'PASS Chapter I XP foundation')
+        @('character_progression_check', 60, 'PASS Chapter I XP foundation'),
+        @('investigation_check', 60, 'PASS Chapter I investigation'),
+        @('opening_polish_check', 60, 'PASS opening polish')
     )
     $failedChecks = [Collections.Generic.List[string]]::new()
     foreach ($check in $checks) {

@@ -101,7 +101,7 @@ func _ready() -> void:
 	categories.add_theme_constant_override("separation", 10)
 	browse.add_child(categories)
 	for i in 3:
-		var tab := _button(categories, ["Consumables", "Equipment", "Cosmetics"][i], _choose_category.bind(i))
+		var tab := _button(categories, ["Consumables", "Equipment", "Cosmetics"][i], _guided_category.bind(i))
 		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		tab.toggle_mode = true
 		category_buttons.append(tab)
@@ -131,6 +131,15 @@ func _ready() -> void:
 	success_sound = _make_cue(523.25, 783.99)
 	failure_sound = _make_cue(233.08, 174.61)
 	_choose_category(0)
+	_guide("store_open")
+
+func _guided_category(index: int) -> void:
+	_choose_category(index)
+	_guide("store_category")
+
+func _guide(id: String) -> void:
+	if game.has_method("guide_event"):
+		game.guide_event(id)
 
 func _build_header(parent: Control) -> void:
 	var header := _panel(parent, Color("171218"), Color("956a46"), 12)
@@ -287,6 +296,7 @@ func _select(index: int) -> void:
 	selected = index
 	feedback.text = ""
 	_refresh()
+	_guide("store_item")
 
 func _refresh() -> void:
 	header_balances.update_balances(game.shards, game.veil_gems)

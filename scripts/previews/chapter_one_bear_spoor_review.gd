@@ -3,12 +3,24 @@ extends "res://scripts/previews/chapter_one_tidewarden_visual_review.gd"
 const SPOOR := preload("res://scripts/previews/spoor_shrine.gd")
 const BANK := preload("res://scripts/previews/spoor_grove.gd")
 const GUIDE := preload("res://scripts/chapter_tutorial.gd")
+const FEATURES := preload("res://scripts/feature_onboarding.gd")
 var _tutorial: Control
+var feature_guide: FEATURES
 
 func _ready() -> void:
 	await super._ready()
-	if not world_data.has(GUIDE.SAVE_KEY):
-		return
+	if enable_opening_investigation:
+		var layer := CanvasLayer.new()
+		layer.layer = 36
+		layer.process_mode = Node.PROCESS_MODE_ALWAYS
+		add_child(layer)
+		feature_guide = FEATURES.new()
+		feature_guide.game = self
+		layer.add_child(feature_guide)
+	if world_data.has(GUIDE.SAVE_KEY):
+		_create_core_tutorial()
+
+func _create_core_tutorial() -> void:
 	_tutorial = GUIDE.new()
 	_tutorial.name = "ChapterTutorial"
 	_tutorial.game = self
@@ -29,6 +41,31 @@ func _new_world() -> Dictionary:
 func tutorial_state() -> Control:
 	return _tutorial
 
+func guide_event(id: String) -> void:
+	if is_instance_valid(feature_guide):
+		feature_guide.record(id)
+
+func feature_arrow_active() -> bool:
+	return is_instance_valid(feature_guide) and feature_guide.gameplay_active
+
+func replay_guidance(group: String) -> bool:
+	if group != "core":
+		return is_instance_valid(feature_guide) and feature_guide.replay(group)
+	var previous: Variant = world_data.get(GUIDE.SAVE_KEY)
+	world_data[GUIDE.SAVE_KEY] = {}
+	if not _save_progress(started):
+		if previous == null:
+			world_data.erase(GUIDE.SAVE_KEY)
+		else:
+			world_data[GUIDE.SAVE_KEY] = previous
+		return false
+	if not is_instance_valid(_tutorial):
+		_create_core_tutorial()
+	else:
+		_tutorial._offered.clear()
+		_tutorial._clear()
+	return true
+
 func _resume() -> void:
 	super._resume()
 	if is_instance_valid(_tutorial):
@@ -46,14 +83,18 @@ func _show_title() -> void:
 
 func _show_journal() -> void:
 	super._show_journal()
-	if is_instance_valid(_tutorial) and journal_open:
-		_tutorial.note("journal")
+	if journal_open:
+		guide_event("journal_open")
+		if is_instance_valid(_tutorial):
+			_tutorial.note("journal")
 
 func set_tracked_quest(id: String):
 	var previous := tracked_quest
 	super.set_tracked_quest(id)
-	if is_instance_valid(_tutorial) and journal_open and tracked_quest != previous:
-		_tutorial.note("track")
+	if journal_open and tracked_quest != previous:
+		guide_event("quest_track")
+		if is_instance_valid(_tutorial):
+			_tutorial.note("track")
 
 func _heal() -> void:
 	var previous := potions
@@ -118,7 +159,7 @@ func _interact_world() -> void:
 func _interaction_state() -> Array:
 	return [guardians.revealed(), herbs.collected_ids.size(), seal_fragments.collected_ids.size(),
 		tidewarden.count(), opening.has_beat(opening.CAMP), tidewarden.read_claws(), grove.stage(),
-		lantern_lit, awakening.active]
+		lantern_lit, awakening.active, investigation.state().observed.size() if is_instance_valid(investigation) else 0]
 
 func _follow_tracks() -> bool:
 	return is_instance_valid(tidewarden) and tidewarden.complete() and not tidewarden.read_claws() and grove and grove.stage()==0 and not completed and lantern_lit

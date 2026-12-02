@@ -1,6 +1,7 @@
 extends Control
 
 const SAVE_KEY := "chapter_one_tutorial"
+const POINTER := preload("res://scripts/guide_pointer.gd")
 const TITLE_FONT := preload("res://assets/ui/fonts/Cinzel.ttf")
 const BODY_FONT := preload("res://assets/ui/fonts/CrimsonText-Regular.ttf")
 const SAFE_AREA := preload("res://scripts/safe_area.gd")
@@ -51,6 +52,10 @@ var _height_cache := {}
 var _target := Rect2()
 var _fade: Tween
 var _timer: Timer
+
+func _process(_delta: float) -> void:
+	if visible and _target.has_area():
+		queue_redraw()
 
 func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
@@ -152,7 +157,7 @@ func refresh() -> void:
 	if not enabled() or game.completed:
 		suspend()
 		return
-	if not game.started or get_tree().paused or game.player.health <= 0 or game.game_finished or game.awakening.active or game.bear_intro.active:
+	if not game.started or get_tree().paused or game.player.health <= 0 or game.game_finished or game.awakening.active or game.bear_intro.active or (game.has_method("feature_arrow_active") and game.feature_arrow_active()):
 		hide()
 		return
 	var now := Time.get_ticks_msec()
@@ -190,8 +195,6 @@ func refresh() -> void:
 	if game.veil_gems > 0:
 		candidates.append("gems")
 	if not current.is_empty() and (_until <= 0 or current not in candidates):
-		if _until <= 0 and visible and current in ["stamina", "spirit", "fragments", "shards", "gems"]:
-			game.world_data[SAVE_KEY][current] = true
 		_clear()
 		_next_hint = now + 750
 	if current.is_empty() and now >= _next_hint:
@@ -282,5 +285,4 @@ func _overlaps(rect: Rect2, blocked: Array[Rect2]) -> bool:
 
 func _draw() -> void:
 	if _target.has_area():
-		var center := _target.get_center() - global_position
-		draw_arc(center, _target.size.x * .5 + 3, 0, TAU, 40, Color("d9b97caa"), 2, true)
+		POINTER.draw(self, Rect2(_target.position - global_position, _target.size), get_viewport_rect())
