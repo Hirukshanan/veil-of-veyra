@@ -5,6 +5,9 @@ const CHAPTER_OPENING := preload("res://scripts/chapter_opening.gd")
 const OPENING_INVESTIGATION := preload("res://scripts/opening_investigation.gd")
 @export var enable_opening_investigation := false
 var investigation: OPENING_INVESTIGATION
+const TREASURE := preload("res://scripts/chapter_treasure.gd")
+@export var enable_warden_cache := false
+var warden_cache: TREASURE
 const CHAPTER_GUARDIANS := preload("res://scripts/chapter_guardians.gd")
 
 const BEAR_SCENE := "res://scenes/enemies/cursed_bear_boss.tscn"
@@ -85,6 +88,10 @@ func _ready() -> void:
 		investigation = OPENING_INVESTIGATION.new()
 		investigation.game = self
 		add_child(investigation)
+	if enable_warden_cache:
+		warden_cache = TREASURE.new()
+		warden_cache.game = self
+		add_child(warden_cache)
 	var roots := preload("res://scripts/ancient_grove_roots.gd").new()
 	roots.name = "AncientGroveRoots"
 	roots.position = landscape.ground_point(CHAPTER_GUARDIANS.GROVE_CENTER)
@@ -407,6 +414,10 @@ func tracked_hint(base:Dictionary) -> Dictionary:
 		return base
 	if base.title == "MOONLEAF GROVE" and tracked_quest in ["", "main", "grove"]:
 		return base
+	if is_instance_valid(warden_cache):
+		var cache_hint := warden_cache.hint()
+		if not cache_hint.is_empty():
+			return cache_hint
 	if is_instance_valid(investigation):
 		var guidance := investigation.guidance()
 		if not guidance.is_empty():
@@ -529,6 +540,13 @@ func _update_objective() -> void:
 		interact_button.disabled = false
 		interact_button.icon = preload("res://assets/ui/controls/collect.svg")
 		interact_button.accessibility_name = "Inspect abandoned camp"
+	elif is_instance_valid(warden_cache):
+		var action := warden_cache.nearby_action()
+		if not action.is_empty():
+			interact_button.visible = true
+			interact_button.disabled = false
+			interact_button.icon = preload("res://assets/ui/controls/collect.svg")
+			interact_button.accessibility_name = warden_cache.caption(action)
 
 	if interact_button.accessibility_name == "Collect herb":
 		var plant: Node3D = herbs.nearest(player.global_position)
@@ -565,6 +583,12 @@ func _interact_world() -> void:
 		opening.inspect_camp()
 		_update_objective()
 		return
+	if is_instance_valid(warden_cache):
+		var action := warden_cache.nearby_action()
+		if not action.is_empty():
+			warden_cache.interact(action)
+			_update_objective()
+			return
 	super._interact_world()
 
 func _can_investigate_seal() -> bool:

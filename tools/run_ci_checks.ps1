@@ -117,7 +117,8 @@ if (!$ImportOnly) {
         @('autosave_check', 60, 'PASS: 180ms disk latency'),
         @('character_progression_check', 60, 'PASS Chapter I XP foundation'),
         @('investigation_check', 60, 'PASS Chapter I investigation'),
-        @('opening_polish_check', 60, 'PASS opening polish')
+        @('opening_polish_check', 60, 'PASS opening polish'),
+        @('treasure_cache_check', 60, 'PASS H01 treasure:')
     )
     $failedChecks = [Collections.Generic.List[string]]::new()
     foreach ($check in $checks) {

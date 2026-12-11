@@ -10,3 +10,4 @@ polish_model = ExtResource("3")
 connected_awakening = true
 dragon_cavern = true
 enable_opening_investigation = true
+enable_warden_cache = true

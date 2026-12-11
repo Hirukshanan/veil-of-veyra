@@ -3,6 +3,7 @@ extends VBoxContainer
 const DATA := preload("res://scripts/chapter_investigation.gd")
 const TOUCH_SCROLL := preload("res://scripts/mobile_settings.gd").TouchScroll
 const BRONZE := Color("906c42")
+const TREASURE := preload("res://scripts/chapter_treasure.gd")
 
 var journal
 var investigation
@@ -125,6 +126,12 @@ func _show_observations(record: Dictionary, case_data: Dictionary) -> void:
 		else:
 			journal.label(card, clue.name + " · Observed", 17, true)
 		journal.label(card, clue.text, 20)
+	var cache = journal.game.warden_cache
+	if is_instance_valid(cache) and cache.stage() == TREASURE.Stage.INDEX_READ:
+		var archive := _card(false)
+		archive.name = "OutpostIndex"
+		journal.label(archive, "WATERFALL MOUNTAIN · OUTPOST INDEX", 17, true)
+		journal.label(archive, TREASURE.INDEX_TEXT, 20)
 	journal.button(_actions, "Review deduction", set_stage.bind("deduction")).name = "ReviewDeduction"
 
 func _show_deduction(record: Dictionary, case_data: Dictionary) -> void:

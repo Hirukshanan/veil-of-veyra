@@ -9,6 +9,7 @@ const TEMP := PATH + ".tmp"
 const VERSION := 8
 const XP_SCHEMA := 7
 const INVESTIGATION := preload("res://scripts/chapter_investigation.gd")
+const TREASURE := preload("res://scripts/chapter_treasure.gd")
 const OWNED_EQUIPMENT := "owned_equipment"
 const EMBERSTEEL := 1
 const THORNWARD := 2
@@ -62,6 +63,8 @@ static func valid_world(world: Variant, completed: bool, armor: int) -> bool:
 	for slot in ["blade_equipped", "armor_equipped"]:
 		if not world.get(slot, true) is bool:
 			return false
+	if not TREASURE.valid(world.get(TREASURE.SAVE_KEY, {})):
+		return false
 	if world.has("guardian_quest") and not _valid_guardian_quest(world.guardian_quest, world.seal_fragments):
 		return false
 	if not world.position is Vector3 or not world.position.is_finite() or world.position.y < -8 or world.position.y > 50:
