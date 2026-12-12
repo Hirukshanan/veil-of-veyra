@@ -28,7 +28,7 @@ Stable IDs H01–H20 reserve the physical opening, guaranteed contents and any s
 
 | ID | Tier and anchor | Guaranteed record or access | Treasure or practical payoff |
 | --- | --- | --- | --- |
-| H01 | Ancient · covered rack at Woodland approach | E10 outpost index. Key is visible outside the cache on the rack. | The index opens three guardian threads and records their safe approaches. |
+| H01 | Ancient · covered rack behind Waterfall Mountain | E10 outpost index. Key is visible outside the cache on the rack. | The index opens three guardian threads and records their safe approaches. |
 | H02 | Guardian · Warg approach cairn on safe shelf | E12 Tavin's field report before or after victory | Safe rock path and recovery tip. No additional victory payout. |
 | H03 | Rare · eastern bank above the real tracks | E18 Fox outpost notebook | 6 Tide Shards from the existing Fox payout, claimable after the first victory. |
 | H04 | Rare · dry shelf north of Central Shelf vent | E24 Boar shelf account | Useful shelter and approach information. Existing guardian payout remains direct. |

@@ -145,6 +145,15 @@ Quoted strings are the exact proposed observation copy for review. Contextual In
 | E24 | H04 shelf account | “Pressure first, tusks after. We carried the supplies uphill before the vent broke.” |
 | E25 | Beam base after victory | “The Beacon fragment fits the pressure cap's fractured notch.” |
 
+#### Broken Warden Quarry — planned Demon Boar encounter
+
+Give the Beacon guardian a dedicated quarry on the low shelf in the eastern foothills. The coordinates above describe the current island encounter. Select the future quarry site during terrain testing.
+
+- **Discover the gate.** Aru can reach the closed freight gate early. Two deep tusk marks score the stone beside it. Loose stones rattle and heavy breathing carries from inside. Inspecting the marks banks the observation for a later visit.
+- **Find the winch.** The H01 Outpost Index behind Waterfall Mountain names Beacon’s “low shelf.” After reading E10, follow that landmark around the quarry wall and turn the old freight winch to open the gate. Remember the opened gate on reload. An early E10 discovery counts.
+- **Enter the Boar’s territory.** High rock faces frame a straight haul road with room to dodge on either side. From the gate, Aru sees the Boar rooting behind a fallen column. Crossing into its territory makes it turn, scrape the ground and telegraph its first charge. Leave room to watch from the entrance and retreat along the same road.
+- **Keep the guardian order open.** Only the Boar uses this local gate. Warg and Fox keep their existing access. The Boar can still be the first guardian defeated once Aru opens the quarry. Carry existing Boar victories, fragments and reward claims forward. Opening the gate grants no second encounter or payout.
+
 ### C06 · The broken resonance (Q14–Q15)
 
 **Question.** Who changed the circuit, and why did someone silence the alarm? **Answer.** Soren's signed draft reverses an isolator to dose the infirmary. Neris's field order interrupted the held note after the first unsafe pulse. E26–E28 distinguish an original wall instruction, a later scratched command and the signed draft. E03, E08, E29 and E30 establish timing, warning purpose and attribution. Summarize split culpability. **Unlock.** Service control puzzle P02 and the existing Beacon interaction. Keep seats and clues banked if done first.
