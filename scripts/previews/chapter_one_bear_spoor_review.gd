@@ -180,6 +180,10 @@ func guardian_journal(id: String) -> Dictionary:
 	return row
 
 func tracked_hint(base: Dictionary) -> Dictionary:
+	if is_instance_valid(western_rise):
+		var rise_hint := western_rise.hint()
+		if not rise_hint.is_empty():
+			return rise_hint
 	var hud := super.tracked_hint(base)
 	if is_instance_valid(tidewarden) and tidewarden.tree_in_reach():
 		return {"title":"THE BEAST'S TRAIL","progress":"Riverside investigation","message":SPOOR.PROMPT}

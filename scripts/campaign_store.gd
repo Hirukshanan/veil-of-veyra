@@ -10,6 +10,7 @@ const VERSION := 8
 const XP_SCHEMA := 7
 const INVESTIGATION := preload("res://scripts/chapter_investigation.gd")
 const TREASURE := preload("res://scripts/chapter_treasure.gd")
+const WESTERN_RISE := preload("res://scripts/western_rise_puzzle.gd")
 const OWNED_EQUIPMENT := "owned_equipment"
 const EMBERSTEEL := 1
 const THORNWARD := 2
@@ -64,6 +65,8 @@ static func valid_world(world: Variant, completed: bool, armor: int) -> bool:
 		if not world.get(slot, true) is bool:
 			return false
 	if not TREASURE.valid(world.get(TREASURE.SAVE_KEY, {})):
+		return false
+	if not WESTERN_RISE.valid(world.get(WESTERN_RISE.SAVE_KEY, {})):
 		return false
 	if world.has("guardian_quest") and not _valid_guardian_quest(world.guardian_quest, world.seal_fragments):
 		return false
