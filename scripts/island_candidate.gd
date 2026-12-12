@@ -8,6 +8,9 @@ var investigation: OPENING_INVESTIGATION
 const TREASURE := preload("res://scripts/chapter_treasure.gd")
 @export var enable_warden_cache := false
 var warden_cache: TREASURE
+const WESTERN_RISE := preload("res://scripts/western_rise_puzzle.gd")
+@export var enable_western_rise := false
+var western_rise: WESTERN_RISE
 const CHAPTER_GUARDIANS := preload("res://scripts/chapter_guardians.gd")
 
 const BEAR_SCENE := "res://scenes/enemies/cursed_bear_boss.tscn"
@@ -92,6 +95,10 @@ func _ready() -> void:
 		warden_cache = TREASURE.new()
 		warden_cache.game = self
 		add_child(warden_cache)
+	if enable_western_rise:
+		western_rise = WESTERN_RISE.new()
+		western_rise.game = self
+		add_child(western_rise)
 	var roots := preload("res://scripts/ancient_grove_roots.gd").new()
 	roots.name = "AncientGroveRoots"
 	roots.position = landscape.ground_point(CHAPTER_GUARDIANS.GROVE_CENTER)
@@ -485,6 +492,8 @@ func guardian_map_markers() -> Array[Dictionary]:
 		var marker := investigation.marker()
 		if not marker.is_empty():
 			markers.append(marker)
+	if is_instance_valid(western_rise) and western_rise.discovered():
+		markers.append(western_rise.marker())
 	return markers
 
 func hide_enemy_map_dot(enemy: Node) -> bool:
@@ -540,13 +549,17 @@ func _update_objective() -> void:
 		interact_button.disabled = false
 		interact_button.icon = preload("res://assets/ui/controls/collect.svg")
 		interact_button.accessibility_name = "Inspect abandoned camp"
-	elif is_instance_valid(warden_cache):
-		var action := warden_cache.nearby_action()
-		if not action.is_empty():
-			interact_button.visible = true
-			interact_button.disabled = false
-			interact_button.icon = preload("res://assets/ui/controls/collect.svg")
-			interact_button.accessibility_name = warden_cache.caption(action)
+	else:
+		for discovery in [warden_cache, western_rise]:
+			if not is_instance_valid(discovery):
+				continue
+			var action: String = discovery.nearby_action()
+			if not action.is_empty():
+				interact_button.visible = true
+				interact_button.disabled = false
+				interact_button.icon = preload("res://assets/ui/controls/collect.svg")
+				interact_button.accessibility_name = discovery.caption(action)
+				break
 
 	if interact_button.accessibility_name == "Collect herb":
 		var plant: Node3D = herbs.nearest(player.global_position)
@@ -583,10 +596,12 @@ func _interact_world() -> void:
 		opening.inspect_camp()
 		_update_objective()
 		return
-	if is_instance_valid(warden_cache):
-		var action := warden_cache.nearby_action()
+	for discovery in [warden_cache, western_rise]:
+		if not is_instance_valid(discovery):
+			continue
+		var action: String = discovery.nearby_action()
 		if not action.is_empty():
-			warden_cache.interact(action)
+			discovery.interact(action)
 			_update_objective()
 			return
 	super._interact_world()

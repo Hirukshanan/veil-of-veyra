@@ -4,6 +4,8 @@ const DATA := preload("res://scripts/chapter_investigation.gd")
 const TOUCH_SCROLL := preload("res://scripts/mobile_settings.gd").TouchScroll
 const BRONZE := Color("906c42")
 const TREASURE := preload("res://scripts/chapter_treasure.gd")
+const WESTERN_RISE := preload("res://scripts/western_rise_puzzle.gd")
+const SUPPLY_ROUTE := preload("res://assets/ui/western_rise_sketch.svg")
 
 var journal
 var investigation
@@ -132,7 +134,33 @@ func _show_observations(record: Dictionary, case_data: Dictionary) -> void:
 		archive.name = "OutpostIndex"
 		journal.label(archive, "WATERFALL MOUNTAIN · OUTPOST INDEX", 17, true)
 		journal.label(archive, TREASURE.INDEX_TEXT, 20)
+	_show_western_rise_records()
 	journal.button(_actions, "Review deduction", set_stage.bind("deduction")).name = "ReviewDeduction"
+
+func _show_western_rise_records() -> void:
+	var puzzle = journal.game.western_rise
+	if not is_instance_valid(puzzle):
+		return
+	var discoveries: Dictionary = puzzle.state()
+	if discoveries.has(WESTERN_RISE.DISPATCH_ID):
+		var dispatch := _card(false)
+		dispatch.name = "WardenDispatch"
+		journal.label(dispatch, "WOODLAND TRAIL · WARDEN DISPATCH", 17, true)
+		journal.label(dispatch, WESTERN_RISE.DISPATCH_TEXT, 20)
+	if discoveries.has(WESTERN_RISE.SKETCH_ID):
+		var sketch := _card(false)
+		sketch.name = "SupplyRouteSketch"
+		journal.label(sketch, "WESTERN RISE · SUPPLY-ROUTE SKETCH", 17, true)
+		journal.label(sketch, WESTERN_RISE.SKETCH_TEXT, 20)
+		var drawing := TextureRect.new()
+		drawing.name = "RouteDrawing"
+		drawing.texture = SUPPLY_ROUTE
+		drawing.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		drawing.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+		drawing.custom_minimum_size.y = 160
+		drawing.mouse_filter = MOUSE_FILTER_IGNORE
+		sketch.add_child(drawing)
+		journal.label(sketch, "Follow the dashed route northeast from the paired cuts, then rejoin the woodland trail.", 17)
 
 func _show_deduction(record: Dictionary, case_data: Dictionary) -> void:
 	var card := _card(record.supported.has(case_id))
