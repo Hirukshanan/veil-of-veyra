@@ -332,6 +332,9 @@ var tracked_quest := ""
 const TRACKING_PATH := "user://journal_tracking.cfg"
 
 func set_tracked_quest(id:String):
+	if OPENING_INVESTIGATION.DATA.QUESTS.has(id) and (not is_instance_valid(investigation)
+			or not OPENING_INVESTIGATION.DATA.active(investigation.state(), id) or id in investigation.state().completed):
+		return
 	if (id == CHAPTER_GUARDIANS.LANTERN or guardians.index_for(id) >= 0) and not guardians.can_track(id):
 		return
 	if tracked_quest == id:
@@ -349,7 +352,7 @@ func _load_tracking():
 	if FileAccess.file_exists(TRACKING_PATH) and preference.load(TRACKING_PATH)==OK:
 		var saved=preference.get_value("journal","tracked","")
 		if saved is String and (saved in ["main","watch","grove","awakening",CHAPTER_GUARDIANS.LANTERN]
-				or guardians.index_for(saved) >= 0):
+				or guardians.index_for(saved) >= 0 or (enable_opening_investigation and OPENING_INVESTIGATION.DATA.QUESTS.has(saved))):
 			tracked_quest = saved
 
 var journal_view: Control
@@ -374,6 +377,12 @@ func _show_journal() -> void:
 	journal_view.game=self
 	journal_view.section=group
 	journal_view.selected=id
+	if is_instance_valid(investigation):
+		var dossier := OPENING_INVESTIGATION.DATA
+		var guide = get("feature_guide")
+		var replaying: bool = is_instance_valid(guide) and guide.replaying("investigation")
+		if dossier.ECHOES in investigation.state().completed and dossier.CAMP not in investigation.state().completed and not replaying:
+			journal_view.case_id = dossier.EVACUATION
 	menu_scroll.get_parent().add_child(journal_view)
 
 func _dismiss_journal():
@@ -435,7 +444,8 @@ func tracked_hint(base:Dictionary) -> Dictionary:
 			if tracked_quest != CHAPTER_GUARDIANS.LANTERN and not opening.active_message().is_empty():
 				target.message = opening.active_message()
 			return target
-	if is_instance_valid(opening) and tracked_quest in ["", "main"]:
+	if is_instance_valid(opening) and tracked_quest in ["", "main"] and (not is_instance_valid(investigation)
+			or OPENING_INVESTIGATION.DATA.CACHE not in investigation.state().completed):
 		var hint: Dictionary = opening.hud_hint()
 		if not hint.is_empty():
 			return hint
@@ -603,6 +613,7 @@ func _interact_world() -> void:
 		if not action.is_empty():
 			discovery.interact(action)
 			_update_objective()
+			_redraw_tracking()
 			return
 	super._interact_world()
 

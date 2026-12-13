@@ -119,7 +119,8 @@ if (!$ImportOnly) {
         @('investigation_check', 60, 'PASS Chapter I investigation'),
         @('opening_polish_check', 60, 'PASS opening polish'),
         @('treasure_cache_check', 60, 'PASS H01 treasure:'),
-        @('western_rise_check', 60, 'PASS Western Rise puzzle:')
+        @('western_rise_check', 60, 'PASS Western Rise puzzle:'),
+        @('warden_evacuation_check', 60, 'PASS Warden evacuation:')
     )
     $failedChecks = [Collections.Generic.List[string]]::new()
     foreach ($check in $checks) {

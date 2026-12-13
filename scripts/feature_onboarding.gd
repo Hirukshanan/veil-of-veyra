@@ -182,7 +182,7 @@ func _journal(journal) -> Array:
 		if not _known("quest_track") and is_instance_valid(track):
 			return ["quest_track", track, "Tap Track quest to follow it on the circular minimap."]
 	var panel = journal.find_child("OpeningCase", true, false)
-	if not is_instance_valid(panel):
+	if not is_instance_valid(panel) or panel.case_id != game.investigation.DATA.CASE:
 		return []
 	if panel.case_resolved():
 		if not _known("case_follow") and not game._save_failed:

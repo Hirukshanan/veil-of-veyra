@@ -3,9 +3,10 @@ extends Node3D
 signal broken_seal_read
 
 const CLUES := preload("res://scripts/chapter_opening_clues.gd")
+const DOSSIER := preload("res://scripts/chapter_investigation.gd")
 const SAVE_KEY := "chapter_opening"
 const BELL := 1
-const CAMP := 2
+const CAMP := DOSSIER.LEGACY_CAMP_BEAT
 const JUNCTION := 4
 const SWORD := 8
 const DODGE := 16
@@ -34,6 +35,7 @@ func _ready() -> void:
 	var clues := CLUES.new()
 	clues.landscape = game.landscape
 	clues.show_shore_ash = not game.guardians.revealed()
+	clues.show_breach_ash = game.enable_opening_investigation
 	add_child(clues)
 	if clues.shore_ash:
 		broken_seal_read.connect(clues.shore_ash.queue_free, CONNECT_ONE_SHOT)
@@ -77,6 +79,8 @@ static func saved_flags(world: Dictionary) -> int:
 	return (saved & ALL_BEATS) if saved is int and saved >= 0 else 0
 
 func has_beat(beat: int) -> bool:
+	if beat == CAMP and DOSSIER.FIRE in game.world_data[DOSSIER.KEY].observed:
+		return true
 	return (saved_flags(game.world_data) & beat) != 0
 
 func _mark(beat: int, save_now := false) -> void:
@@ -89,8 +93,11 @@ func can_inspect() -> bool:
 		and not has_beat(CAMP) and game.player.global_position.distance_to(_camp) <= 2.15
 
 func inspect_camp() -> void:
-	_cue(CAMP_FINDING, 6.0)
+	camp_observed()
 	_mark(CAMP, true)
+
+func camp_observed() -> void:
+	_cue(CAMP_FINDING, 6.0)
 
 func seal_investigated() -> void:
 	broken_seal_read.emit()

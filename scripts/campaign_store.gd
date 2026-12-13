@@ -153,7 +153,7 @@ static func read_file(path: String) -> Dictionary:
 		return {"error": ERR_INVALID_DATA}
 	if version < VERSION:
 		data.world_data[INVESTIGATION.KEY] = INVESTIGATION.empty()
-	elif not INVESTIGATION.valid(data.world_data.get(INVESTIGATION.KEY)):
+	elif not INVESTIGATION.valid(data.world_data.get(INVESTIGATION.KEY), data.world_data):
 		return {"error": ERR_INVALID_DATA}
 	if version < XP_SCHEMA:
 		data.world_data[PROGRESSION.KEY] = PROGRESSION.migrate(data.world_data, version, data.completed)

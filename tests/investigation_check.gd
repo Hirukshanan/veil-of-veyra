@@ -110,18 +110,18 @@ func open_case() -> Control:
 func check_layout(panel: Control) -> void:
 	var journal = game.journal_view
 	assert(journal.reveal.get_global_rect().encloses(panel.get_global_rect().grow(-1.0)), "Case panel %s extends outside parchment %s" % [panel.get_global_rect(), journal.reveal.get_global_rect()])
-	var scrolls := panel.find_children("*", "ScrollContainer", true, false)
-	assert(scrolls.size() == 1)
+	var scrolls := panel.find_children("*", "ScrollContainer", true, false).filter(func(node): return node.get_viewport() == panel.get_viewport())
+	assert(scrolls.size() == 1, "Unexpected case scroll containers: %s" % [scrolls.map(func(node): return node.get_path())])
 	for scroll in scrolls:
 		assert(scroll.horizontal_scroll_mode == ScrollContainer.SCROLL_MODE_DISABLED)
 		assert(scroll.size.y >= 75 and scroll.size.x >= 160, "Case scroll viewport is too small: %s" % scroll.size)
 	for control in panel.find_children("*", "Button", true, false):
 		assert(control.size.y >= 48)
 
-func drag_case_scroll(scroll: ScrollContainer) -> void:
+func drag_case_scroll(scroll: ScrollContainer, text_offset := Vector2(31, 10)) -> void:
 	scroll.scroll_vertical = 0
 	await process_frame
-	var point := scroll.get_global_rect().position + Vector2(31, 10)
+	var point := scroll.get_global_rect().position + text_offset
 	var touch := InputEventScreenTouch.new()
 	touch.index = 4
 	touch.position = point
@@ -147,7 +147,7 @@ func check_invalid_records() -> void:
 	var valid: Dictionary = STORE.load_progress().data
 	for invalid in [
 		{"observed": [DATA.ASH, DATA.ASH], "completed": [DATA.SHORE], "supported": {}},
-		{"observed": ["E05"], "completed": [], "supported": {}},
+		{"observed": ["E11"], "completed": [], "supported": {}},
 		{"observed": DATA.EVIDENCE.keys(), "completed": [DATA.SHORE, DATA.BELL],
 			"supported": {DATA.CASE: {"theory": "accident", "evidence": [DATA.ROPE, DATA.WARNING, DATA.FOOTING]}}},
 	]:
