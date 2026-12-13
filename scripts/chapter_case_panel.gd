@@ -22,20 +22,33 @@ var _content: VBoxContainer
 var _actions: HBoxContainer
 var _tabs: Dictionary = {}
 var _practice: Dictionary = {}
+var _case_ids: Array[String] = [DATA.CASE]
 
 func _ready() -> void:
 	add_theme_constant_override("separation", 7)
 	var heading := HBoxContainer.new()
 	add_child(heading)
-	var title: Label = journal.label(heading, DATA.QUESTS[DATA.CASES[case_id].quest].title, 23, true)
-	title.size_flags_horizontal = SIZE_EXPAND_FILL
-	if DATA.CASES.size() > 1:
+	if DATA.active(investigation.state(), DATA.CAMP):
+		_case_ids.append(DATA.EVACUATION)
+	if case_id not in _case_ids:
+		case_id = DATA.CASE
+	if _case_ids.size() > 1:
 		var picker := OptionButton.new()
-		for id in DATA.CASES:
+		picker.name = "CasePicker"
+		picker.custom_minimum_size.y = 48
+		picker.size_flags_horizontal = SIZE_EXPAND_FILL
+		picker.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		picker.fit_to_longest_item = false
+		journal.style_button(picker)
+		for id in _case_ids:
 			picker.add_item(DATA.QUESTS[DATA.CASES[id].quest].title)
-		picker.select(DATA.CASES.keys().find(case_id))
+		picker.select(_case_ids.find(case_id))
+		picker.get_popup().add_theme_constant_override("v_separation", 18)
 		picker.item_selected.connect(_choose_case)
 		heading.add_child(picker)
+	else:
+		var title: Label = journal.label(heading, DATA.QUESTS[DATA.CASES[case_id].quest].title, 23, true)
+		title.size_flags_horizontal = SIZE_EXPAND_FILL
 	counter = journal.label(heading, "", 17)
 	counter.autowrap_mode = TextServer.AUTOWRAP_OFF
 	counter.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -71,14 +84,14 @@ func case_resolved() -> bool:
 func _start_case() -> void:
 	_practice = {}
 	var guide = journal.game.get("feature_guide")
-	if is_instance_valid(guide) and guide.replaying("investigation") and investigation.state().supported.has(case_id):
+	if case_id == DATA.CASE and is_instance_valid(guide) and guide.replaying("investigation") and investigation.state().supported.has(case_id):
 		_practice = investigation.state().duplicate(true)
 		_practice.supported.erase(case_id)
 		_practice.completed.erase(DATA.CASES[case_id].quest)
 	set_stage("deduction" if case_resolved() else "evidence", false)
 
 func _choose_case(index: int) -> void:
-	case_id = DATA.CASES.keys()[index]
+	case_id = _case_ids[index]
 	journal.case_id = case_id
 	linked.clear()
 	theory = ""
@@ -112,7 +125,7 @@ func _show_observations(record: Dictionary, case_data: Dictionary) -> void:
 				evidence.push_front(clue)
 	var can_link: bool = DATA.active(record, case_data.quest) and not record.supported.has(case_id)
 	for id in evidence:
-		if id not in record.observed:
+		if not investigation.observed(id):
 			var missing := _card(false)
 			journal.label(missing, "UNDISCOVERED", 15, true)
 			journal.label(missing, "Look for another physical clue.", 19)
@@ -142,7 +155,7 @@ func _show_western_rise_records() -> void:
 	if not is_instance_valid(puzzle):
 		return
 	var discoveries: Dictionary = puzzle.state()
-	if discoveries.has(WESTERN_RISE.DISPATCH_ID):
+	if case_id != DATA.EVACUATION and discoveries.has(WESTERN_RISE.DISPATCH_ID):
 		var dispatch := _card(false)
 		dispatch.name = "WardenDispatch"
 		journal.label(dispatch, "WOODLAND TRAIL · WARDEN DISPATCH", 17, true)
@@ -175,7 +188,7 @@ func _show_deduction(record: Dictionary, case_data: Dictionary) -> void:
 		if game_save_pending():
 			_retry_button()
 		else:
-			journal.button(_actions, "Follow the ash", _follow).name = "FollowCase"
+			journal.button(_actions, case_data.follow, _follow).name = "FollowCase"
 		return
 	journal.label(card, "UNRESOLVED", 15, true)
 	journal.label(card, case_data.question, 22)
@@ -192,7 +205,7 @@ func _show_deduction(record: Dictionary, case_data: Dictionary) -> void:
 		var confirm: Button = journal.button(_actions, "Confirm Deduction", _submit, true)
 		confirm.name = "CheckTheory"
 	else:
-		journal.label(card, "Inspect the ash stone to open this case. Earlier observations stay recorded.", 20)
+		journal.label(card, case_data.locked, 20)
 	hint = journal.label(card, "", 20)
 	hint.hide()
 	var button: Button = journal.button(_actions, "Reveal a hint", _hint)
@@ -241,9 +254,7 @@ func _link_title(id: String) -> String:
 
 func _update_counter() -> void:
 	var case_data: Dictionary = DATA.CASES[case_id]
-	var count := 0
-	for id in case_data.evidence:
-		count += int(id in investigation.state().observed)
+	var count: int = investigation.observation_count(case_id)
 	counter.text = "Case clues %d / %d       Linked %d / %d" % [count, case_data.evidence.size(), linked.size(), case_data.evidence.size()]
 
 func _submit() -> void:
@@ -271,9 +282,7 @@ func _show_feedback(message: String) -> void:
 func _hint() -> void:
 	var case_data: Dictionary = DATA.CASES[case_id]
 	var hints: Array = case_data.hints
-	var known := 0
-	for id in case_data.evidence:
-		known += int(id in investigation.state().observed)
+	var known: int = investigation.observation_count(case_id)
 	var limit: int = hints.size() if known == case_data.evidence.size() else maxi(1, hints.size() - 1)
 	hints_shown = mini(hints_shown + 1, limit)
 	hint.text = "Hint %d · %s" % [hints_shown, hints[hints_shown - 1]]
@@ -289,7 +298,7 @@ func _follow() -> void:
 	journal.game._close_journal_animated()
 
 func _event(action: String) -> void:
-	if journal.game.has_method("guide_event"):
+	if case_id == DATA.CASE and journal.game.has_method("guide_event"):
 		journal.game.guide_event("case_" + action)
 
 func _retry_button() -> void:

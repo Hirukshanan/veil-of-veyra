@@ -28,7 +28,7 @@ var last_layout_size := Vector2.ZERO
 
 static func entry(g, id: String) -> Dictionary:
 	if INVESTIGATION.QUESTS.has(id):
-		return investigation_entry(g.investigation.state(), id)
+		return investigation_entry(g.investigation, id)
 	if id=="awakening":
 		return g.awakening_quest()
 	if g.has_method("guardian_journal"):
@@ -50,16 +50,35 @@ static func entry(g, id: String) -> Dictionary:
 	var progress: String = intro.get("progress", "Seal %d/3   ·   Camps %d/5" % [s.seals,5-s.camps])
 	return row(intro.get("title", goal.title),description,progress,s.seals+5-s.camps+int(s.lantern)+int(s.completed),10,goal.reward,intro.get("next", goal.next),s.completed)
 
-static func investigation_entry(state: Dictionary, id: String) -> Dictionary:
+static func investigation_entry(investigation, id: String) -> Dictionary:
 	var quest: Dictionary = INVESTIGATION.QUESTS[id]
-	var done: bool = id in state.completed
+	var done: bool = id in investigation.state().completed
 	var count := 0
+	var findings: Array[String] = []
 	for clue in quest.evidence:
-		count += int(clue in state.observed)
-	var next := "Inspect the ash stone near the beach." if id == INVESTIGATION.SHORE else "Search the bell post and compare the observations in Cases."
+		if investigation.observed(clue):
+			count += 1
+			findings.append(INVESTIGATION.EVIDENCE[clue].text)
+	var guidance: Dictionary = investigation.quest_guidance(id)
+	var step: String = guidance.get("message", "")
+	var description := step
 	if done:
-		next = "Search the bell post just inland." if id == INVESTIGATION.SHORE else "Follow the ash inland toward Tideseal Ruins."
-	return row(quest.title, next, "Observations", count, quest.evidence.size(), "%d XP" % PROGRESSION.XP[quest.reward], next, done)
+		var order := INVESTIGATION.QUESTS.keys()
+		var next_index := order.find(id) + 1
+		if id == INVESTIGATION.CACHE:
+			step = "Use the outpost index and existing guardian entries to locate the remaining fragments."
+		elif id == INVESTIGATION.BELL:
+			step = INVESTIGATION.CASES[INVESTIGATION.CASE].next
+		elif id == INVESTIGATION.CAMP:
+			step = INVESTIGATION.CASES[INVESTIGATION.EVACUATION].next
+		else:
+			step = investigation.quest_guidance(order[next_index]).get("message", "")
+		description = "\n\n".join(findings)
+	var result := row(quest.title, description, "Observations", count, quest.evidence.size(),
+		"%d XP" % PROGRESSION.XP[quest.reward], step, done)
+	if not done and not findings.is_empty():
+		result.finding = "\n\n".join(findings)
+	return result
 
 static func row(title,description,objective,value,total,reward,next,done) -> Dictionary:
 	return {"title":title,"description":description,"objective":objective,"value":value,"total":total,"reward":reward,"next":next,"done":done}
@@ -150,6 +169,9 @@ func _fit_page() -> void:
 func _set_unroll(value:float):
 	unroll = value
 	var roller_height := clampf(sheet.size.y*.115,35,82)
+	if section == "Cases" and size.y <= 580:
+		# Leave vertical room for evidence below the case selector on short phones.
+		roller_height *= 0.62
 	var full_height := sheet.size.y-roller_height*1.5
 	var height := maxf(1,full_height*value)
 	var top := (sheet.size.y-height)*.5
@@ -199,6 +221,12 @@ func button(parent:Node,caption:String,action:Callable,active:=false) -> Button:
 	item.text = caption
 	item.custom_minimum_size = Vector2(130,48)
 	item.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	style_button(item, active)
+	parent.add_child(item)
+	item.pressed.connect(action)
+	return item
+
+func style_button(item: Button, active := false) -> void:
 	item.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	var normal := StyleBoxFlat.new()
 	normal.bg_color = Color("65462e") if active else Color(.83,.69,.46,.45)
@@ -222,9 +250,6 @@ func button(parent:Node,caption:String,action:Callable,active:=false) -> Button:
 	item.add_theme_color_override("font_color",Color("f8e9c7") if active else INK)
 	item.add_theme_font_override("font",TITLE)
 	item.add_theme_font_size_override("font_size",16)
-	parent.add_child(item)
-	item.pressed.connect(action)
-	return item
 
 func choose(group:String,id:String):
 	if closing:
@@ -384,7 +409,11 @@ func render():
 		elif game.keeper.remaining()==0:
 			button(actions,"Report bounty",game._complete_scroll_quest)
 	if INVESTIGATION.QUESTS.has(selected):
-		button(actions, "Open case notes", choose.bind("Cases", ""))
+		var related_case: String = INVESTIGATION.CASE if selected in [INVESTIGATION.SHORE, INVESTIGATION.BELL, INVESTIGATION.BREACH] else INVESTIGATION.EVACUATION
+		if INVESTIGATION.active(investigation.state(), INVESTIGATION.CASES[related_case].quest) or related_case == INVESTIGATION.CASE:
+			button(actions, "Open case notes", _open_case.bind(related_case))
+		if not quest.done:
+			button(actions, "Tracked" if game.tracked_quest == selected else "Track quest", track, game.tracked_quest == selected).name = "TrackQuest"
 	elif not quest.done and not quest.get("locked", false):
 		button(actions,"Tracked" if game.tracked_quest==selected else "Track quest",track,game.tracked_quest==selected).name = "TrackQuest"
 	detail.modulate.a = .7
@@ -394,3 +423,7 @@ func render():
 func track():
 	game.set_tracked_quest(selected)
 	render()
+
+func _open_case(id: String) -> void:
+	case_id = id
+	choose("Cases", "")

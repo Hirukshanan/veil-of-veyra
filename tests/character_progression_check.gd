@@ -121,7 +121,7 @@ func check_ledger() -> void:
 	var data := fresh()
 	data.world_data.cleared = [0, 5]
 	var ledger: Dictionary = data.world_data[XP.KEY]
-	for id in [XP.WOLVES[0], XP.WOLVES[0], "ch1.q03", "ch1.q24", "ch1.s01", "ch1.wolf.5"]:
+	for id in [XP.WOLVES[0], XP.WOLVES[0], "ch1.q07", "ch1.q24", "ch1.s01", "ch1.wolf.5"]:
 		XP.add_claim(ledger, id)
 	assert(ledger.xp == 20 and ledger.claims == [XP.WOLVES[0]])
 	assert(STORE.save_progress(data) == OK)
@@ -129,6 +129,7 @@ func check_ledger() -> void:
 		{"xp": 40, "claims": [XP.WOLVES[0], XP.WOLVES[0]]},
 		{"xp": 20, "claims": [XP.WOLVES[1]]},
 		{"xp": 0, "claims": ["ch1.q24"]},
+		{"xp": 75, "claims": [XP.WOLVES[0], "ch1.q03"]},
 		{"xp": 0, "claims": [1]},
 		{"xp": 21, "claims": [XP.WOLVES[0]]},
 		{"xp": -1, "claims": []},
@@ -244,7 +245,7 @@ func check_gameplay() -> void:
 	assert(game.awakening.finished() and game.xp_notice_until == 0 and game._pending_xp.is_empty())
 	game.continue_button.pressed.emit()
 	var opening_data = game.investigation.DATA
-	for id in opening_data.EVIDENCE:
+	for id in [opening_data.ASH, opening_data.ROPE, opening_data.WARNING, opening_data.FOOTING]:
 		game.player.global_position = game.investigation.targets[id]
 		game._interact_world()
 	game._show_journal()

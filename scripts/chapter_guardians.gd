@@ -58,14 +58,25 @@ func fox_defeated() -> bool:
 	return game.world_data[SAVE_KEY].fox_defeated
 
 func can_investigate() -> bool:
-	return not revealed() and game.player.global_position.distance_to(game.seal_fragments.get_node("Scenery").global_position) <= 2.6
+	var needs_observation: bool = is_instance_valid(game.investigation) and not game.investigation.observed(game.investigation.DATA.SEAL_ASH)
+	return (not revealed() or needs_observation) and game.player.global_position.distance_to(game.seal_fragments.get_node("Scenery").global_position) <= 2.6
 
 func investigate() -> void:
-	game.world_data[SAVE_KEY].investigated = true
+	var progress: Dictionary = game.world_data[SAVE_KEY]
+	var previous := progress.duplicate(true)
+	var was_revealed := revealed()
+	progress.investigated = true
 	discover_regions()
-	game.opening.seal_investigated()
+	if is_instance_valid(game.investigation):
+		if not game.investigation.record_seal():
+			game.world_data[SAVE_KEY] = previous
+			return
+	elif not game._save_progress():
+		game.world_data[SAVE_KEY] = previous
+		return
+	if not was_revealed:
+		game.opening.seal_investigated()
 	refresh_tracking(true)
-	game._save_progress()
 
 func grove_pending() -> bool:
 	return is_instance_valid(grove_roots) and grove_roots.is_visible_in_tree() and game.lantern_lit and not game.completed and not game.world_data.get(GROVE_FLAG, false)
@@ -142,7 +153,8 @@ func refresh_tracking(choose_guardian: bool) -> void:
 		if current in ["", "main"] or index_for(current) >= 0:
 			game.set_tracked_quest(LANTERN)
 	elif revealed() and ((index_for(current) >= 0 and not can_track(current))
-			or current == LANTERN or (choose_guardian and current in ["", "main"])):
+			or current == LANTERN or (choose_guardian and current in ["", "main"]
+			and (not is_instance_valid(game.investigation) or not game.investigation.guiding()))):
 		for index in range(GUARDIANS.size()):
 			if not collected(index):
 				game.set_tracked_quest(GUARDIANS[index].id)

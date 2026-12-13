@@ -16,7 +16,7 @@ const MOONLEAF := "ch1.s05"
 
 # Remaining ch1.qNN and ch1.sNN IDs are reserved for their approved content.
 const XP := {
-	"ch1.q01": 30, "ch1.q02": 90,
+	"ch1.q01": 30, "ch1.q02": 90, "ch1.q03": 55, "ch1.q04": 60, "ch1.q05": 70, "ch1.q06": 45,
 	"ch1.wolf.0": 20, "ch1.wolf.1": 20, "ch1.wolf.3": 20, "ch1.wolf.4": 20,
 	WARG: 130, FOX: 130, BOAR: 130, LANTERN: 55, GROVE: 65,
 	BEAR: 300, AWAKENING: 175, WATCH: 70, MOONLEAF: 55,
@@ -50,10 +50,10 @@ static func add_claim(ledger: Dictionary, id: String) -> void:
 	ledger.xp += XP[id]
 
 static func has_milestone(world: Dictionary, id: String) -> bool:
+	var quest := INVESTIGATION.quest_for_reward(id)
+	if not quest.is_empty():
+		return quest in world[INVESTIGATION.KEY].completed
 	match id:
-		"ch1.q01", "ch1.q02":
-			var quest := INVESTIGATION.SHORE if id == "ch1.q01" else INVESTIGATION.BELL
-			return quest in world[INVESTIGATION.KEY].completed
 		WARG:
 			return 2 in world.cleared and 0 in world.seal_fragments and world.has("guardian_quest")
 		FOX:
@@ -101,7 +101,7 @@ static func migrate(world: Dictionary, version: int, completed: bool) -> Diction
 		and not world.get("ancient_grove_investigated", false)
 	for id in XP:
 		# No historical save records independent provenance for spawn index 2.
-		if id in [WARG, "ch1.q01", "ch1.q02"] or (version == 2 and id == MOONLEAF):
+		if id == WARG or not INVESTIGATION.quest_for_reward(id).is_empty() or (version == 2 and id == MOONLEAF):
 			continue
 		if possible_v1_resave and (id == LANTERN or WOLVES.values().has(id)):
 			continue

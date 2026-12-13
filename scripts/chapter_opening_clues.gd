@@ -2,6 +2,8 @@ extends Node3D
 
 const REGION := preload("res://scripts/chapter_one_region.gd")
 const CAMP_SITE := Vector3(-53, 0, 29)
+const WATER_RACK := Vector3(-50.6, 0, 30.7)
+const DEPARTURE_BOARD := Vector3(-52.4, 0, 25.4)
 const SHORE_STONE := Vector3(-3.65, 0, 25.5)
 const ASH_CORE := Color(.105, .083, .097, .90)
 const ASH_EDGE := Color(.23, .195, .20, .0)
@@ -13,6 +15,7 @@ const SHORE_TRAIL := [
 
 var landscape: Node3D
 var show_shore_ash := true
+var show_breach_ash := false
 var shore_ash: MeshInstance3D
 var camp_site: Vector3
 var junction: Vector3
@@ -35,6 +38,8 @@ func _ready() -> void:
 	_ash.cull_mode = BaseMaterial3D.CULL_DISABLED
 	_build_shore_ruin()
 	_build_fire()
+	if show_breach_ash:
+		_build_breach_ash()
 	_block(self, junction + Vector3(.70, .32, -.43), Vector3(.46, .76, .45), Vector3(.09, -.39, -.13), _stone)
 	if show_shore_ash:
 		var tracks := SurfaceTool.new()
@@ -73,6 +78,18 @@ func _build_fire() -> void:
 	for index in range(3):
 		_block(self, camp_site + Vector3(.09 * index, .12 + .03 * index, -.08 * index),
 			Vector3(.17, .13, .77), Vector3(.10, .69 + index * 1.92, .18), _charcoal)
+
+func _build_breach_ash() -> void:
+	var center := preload("res://scripts/beach_seals.gd").CENTER
+	var ash := SurfaceTool.new()
+	ash.begin(Mesh.PRIMITIVE_TRIANGLES)
+	_ground_ribbon(ash, [center + Vector3(0, 0, .35), center + Vector3(0, 0, -.41),
+		center + Vector3(-.32, 0, -1.04), center + Vector3(-.42, 0, -1.76)], .21)
+	_ground_ribbon(ash, [center + Vector3(.02, 0, -.30), center + Vector3(.34, 0, -.72),
+		center + Vector3(.57, 0, -.91)], .09)
+	var smear := _add_ash(self, ash)
+	smear.name = "BreachAsh"
+	smear.visibility_range_end = 36
 
 func _block(parent: Node3D, point: Vector3, size: Vector3, angle: Vector3, material: Material) -> MeshInstance3D:
 	var shape := BoxMesh.new()

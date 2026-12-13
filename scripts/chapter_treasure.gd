@@ -92,7 +92,9 @@ func _commit(next: int) -> bool:
 	var had_record: bool = game.world_data.has(SAVE_KEY)
 	var previous: Dictionary = game.world_data.get(SAVE_KEY, {})
 	game.world_data[SAVE_KEY] = {CACHE_ID: next}
-	if not game._save_progress():
+	var investigation = game.investigation
+	var saved: bool = investigation.save_changes(true) if is_instance_valid(investigation) and next == Stage.INDEX_READ else game._save_progress()
+	if not saved:
 		if had_record:
 			game.world_data[SAVE_KEY] = previous
 		else:

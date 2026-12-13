@@ -93,8 +93,7 @@ func run() -> void:
 	assert(game.armor_level == game.LEVEL_CAP and game.shards == 114)
 	assert(FileAccess.get_file_as_bytes(SAVE.PATH) == capped)
 	print("PASS immediate retry, feedback ownership, rapid taps with enough funds, scene reload and max-level save integrity")
-	game.queue_free()
-	await frames(5)
+	await preload("res://tests/fixture_teardown.gd").free_scene_and_drain_audio(self, game)
 	quit()
 
 func open_armory() -> void:

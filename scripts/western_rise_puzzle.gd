@@ -155,7 +155,9 @@ func _commit(additions: Dictionary) -> bool:
 	var had_record: bool = game.world_data.has(SAVE_KEY)
 	var previous := state()
 	game.world_data[SAVE_KEY] = previous.merged(additions)
-	if game._save_progress():
+	var investigation = game.investigation
+	var saved: bool = investigation.save_changes(true) if additions.has(DISPATCH_ID) and is_instance_valid(investigation) else game._save_progress()
+	if saved:
 		return true
 	if had_record:
 		game.world_data[SAVE_KEY] = previous
